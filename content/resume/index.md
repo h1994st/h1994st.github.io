@@ -195,7 +195,7 @@ years = "2024–2027"
 
 [[extra.service]]
 text = "USENIX Security Artifact Evaluation Committee"
-years = "2022–2026"
+years = "2022–2027"
 
 [[extra.service]]
 text = "Cyber Security in Cars Workshop (CSCS) Program Committee"
