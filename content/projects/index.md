@@ -1,6 +1,6 @@
 +++
 title = "Projects"
-description = "Side projects by Shengtuo Hu: rllvm and rules_rllvm for whole-program LLVM bitcode, Grammar-Mutator for AFL++, Chromatron Remake, my-resume, cairn and Hack The Box notes."
+description = "Side projects by Shengtuo Hu: rllvm and rules_rllvm for whole-program LLVM bitcode, Grammar-Mutator for AFL++, Chromatron Remake, MacRemote, my-resume, cairn and HTB notes."
 template = "projects.html"
 
 # Everything below is rendered by templates/projects.html. Cards appear in
@@ -12,7 +12,7 @@ template = "projects.html"
 [extra]
 # Share card, from `uv run --with pillow --with fonttools --with brotli --with resvg-py tools/og-card/projects.py`.
 card = "card.png"
-intro = "Things I build on the side: compiler tooling, fuzzing, a game I loved as a kid, and notes from breaking things on purpose."
+intro = "Things I build on the side: compiler tooling, fuzzing, a game I loved as a kid, an iPhone remote for slides, and notes from breaking things on purpose."
 filters = [
   { id = "tools", label = "Tools" },
   { id = "security", label = "Security" },
@@ -112,6 +112,29 @@ kicker = "Rust · WebAssembly · Ghidra · 2026"
 image = "@/blog/chromatron-remake/chromatron1-modern.jpg"
 image_alt = "Chromatron, level 46 solved, in the modern look"
 body = "Sean Barrett's laser puzzle games, rebuilt from a decompilation of the PowerPC originals. Four native Mac apps and the browser share one engine."
+
+[[extra.projects]]
+id = "macremote"
+name = "MacRemote"
+years = "2026"
+brand = "#2f757c"
+tags = ["tools"]
+icon = "macremote.svg"
+summary = "Your iPhone as a presenter remote for your Mac."
+links = [
+  { label = "Website", url = "https://macremote.github.io/", primary = true },
+  { label = "Code", url = "https://github.com/MacRemote/MacRemote" },
+]
+[extra.projects.detail]
+kicker = "Swift · SwiftUI · Network.framework · 2026"
+image = "macremote.jpg"
+image_alt = "A drawn iPhone points a red laser at a chart on a drawn Mac, next to the headline Present from your pocket"
+body = "An iPhone app and a Mac menu bar app. Change slides with your thumb, point with a laser or a spotlight, or move the real cursor with Air Mouse. It is in development: you build it from source, and it is not on the App Store. The website has a live demo you can play."
+facts = [
+  "One-thumb gestures with a haptic for each action, so you never look down",
+  "Pairs only when you ask, with a 6-digit code that you allow on the Mac",
+  "Peer-to-peer Wi-Fi when venue Wi-Fi blocks devices; no account, no cloud",
+]
 
 [[extra.projects]]
 id = "cairn"

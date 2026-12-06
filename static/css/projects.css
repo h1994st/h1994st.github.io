@@ -581,6 +581,40 @@
 	}
 }
 
+/* MacRemote: the Laser ring turns once around its dot, and the laser glow swells. */
+.site-pj-play .mrm-mark {
+	transform-origin: 32px 32px;
+	animation: site-pj-turn 2.6s var(--f-ease-spring) infinite;
+}
+
+.site-pj-play .mrm-glow {
+	transform-origin: 32px 32px;
+	animation: site-pj-glow 2.6s ease-in-out infinite;
+}
+
+@keyframes site-pj-turn {
+	0%,
+	20% {
+		transform: rotate(0);
+	}
+	60%,
+	100% {
+		transform: rotate(360deg);
+	}
+}
+
+@keyframes site-pj-glow {
+	0%,
+	100% {
+		transform: scale(1);
+		opacity: 1;
+	}
+	50% {
+		transform: scale(1.35);
+		opacity: 0.75;
+	}
+}
+
 /* HTB: the cursor blinks and the flag goes up. */
 .htb-cur {
 	animation: site-pj-blink 1s steps(1) infinite;
@@ -783,7 +817,7 @@
 	}
 
 	.site-pj-play .site-pj-sweep,
-	.site-pj-play :is(.gm-a, .gm-b, .gm-root, .rs-ring, .st),
+	.site-pj-play :is(.gm-a, .gm-b, .gm-root, .rs-ring, .st, .mrm-mark, .mrm-glow),
 	.htb-cur {
 		animation: none;
 	}

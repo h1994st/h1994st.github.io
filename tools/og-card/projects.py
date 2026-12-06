@@ -3,11 +3,11 @@
 
     uv run --with pillow --with fonttools --with brotli --with resvg-py tools/og-card/projects.py
 
-A text card in the post cards' style (posts.py draws the card), with the six project icons in a
-3 x 2 grid where a post's gem would be, and Duna sitting on the my-resume tile as she does on the
-page. The icons come from the page itself: the SVGs in content/projects/ (rendered with resvg, no
-browser needed) plus two raster icons copied here from their own repos, icons/rllvm.png (rllvm's
-site/assets/images/logo-short.png) and icons/chromatron.png (chromatron's
+A text card in the post cards' style (posts.py draws the card), with the seven project icons where
+a post's gem would be (four on top, three centered under them), and Duna sitting on the my-resume
+tile as she does on the page. The icons come from the page itself: the SVGs in content/projects/
+(rendered with resvg, no browser needed) plus two raster icons copied here from their own repos,
+icons/rllvm.png (rllvm's site/assets/images/logo-short.png) and icons/chromatron.png (chromatron's
 web/apple-touch-icon.png). If a project's icon changes, update the copy here and rerun. Saved in
 full color, since a palette would grey out the icons.
 """
@@ -23,13 +23,15 @@ from posts import H, ROOT, W, background, draw_text, frame
 HERE = Path(__file__).resolve().parent
 BUNDLE = ROOT / "content" / "projects"
 
-TILE, GAP, RADIUS = 112, 18, 26
+TILE, GAP, RADIUS = 92, 14, 21
+TOP = 4  # tiles in the first row; the rest sit centered under it
 # (source, tile background), in the page's card order.
 ICONS = [
     (HERE / "icons" / "rllvm.png", (255, 255, 255)),
     (BUNDLE / "grammar-mutator.svg", None),
     (BUNDLE / "my-resume.svg", None),
     (HERE / "icons" / "chromatron.png", None),
+    (BUNDLE / "macremote.svg", None),
     (BUNDLE / "cairn.svg", None),
     (BUNDLE / "htb.svg", None),
 ]
@@ -37,7 +39,7 @@ ICONS = [
 DUNA = {"--coat": "#9aa3ad", "--stripe": "#59626d", "--light": "#eceff2",
         "--iris": "#e3a72f", "--nose": "#e48b8b", "--cat-edge": "rgb(255 255 255 / .2)",
         "--cat-shadow": "rgb(0 0 0 / .35)"}
-INTRO = "Compiler tooling, fuzzing, a game I loved as a kid, and notes from breaking things on purpose."
+INTRO = "Compiler tooling, fuzzing, a game I loved as a kid, an iPhone remote for slides, and notes from breaking things on purpose."
 
 
 def svg_image(path, width, colours=None):
@@ -70,21 +72,24 @@ def card():
     draw_text(im, f"PROJECTS · {len(ICONS)}", "Projects", INTRO, site="shengtuo.me/projects")
     im = im.resize((W, H), Image.Resampling.LANCZOS).convert("RGBA")
     # The grid sits where a post's gem would, vertically centered, each tile on a soft shadow.
-    x0 = W - 64 - (3 * TILE + 2 * GAP)
+    x0 = W - 64 - (TOP * TILE + (TOP - 1) * GAP)
     y0 = (H - (2 * TILE + GAP)) // 2 + 30
+    rest = len(ICONS) - TOP
+    indent = (TOP - rest) * (TILE + GAP) // 2
     shadow = Image.new("RGBA", (W, H), (0, 0, 0, 0))
     sd = ImageDraw.Draw(shadow)
     spots = []
     for i, (source, bg) in enumerate(ICONS):
-        x, y = x0 + (i % 3) * (TILE + GAP), y0 + (i // 3) * (TILE + GAP)
+        row, col = (0, i) if i < TOP else (1, i - TOP)
+        x, y = x0 + (indent if row else 0) + col * (TILE + GAP), y0 + row * (TILE + GAP)
         sd.rounded_rectangle([x + 6, y + 14, x + TILE - 6, y + TILE + 8], RADIUS, fill=(0, 0, 0, 110))
         spots.append((tile(source, bg), (x, y)))
     im.alpha_composite(shadow.filter(ImageFilter.GaussianBlur(12)))
     for art, xy in spots:
         im.alpha_composite(art, xy)
-    # Duna, sitting on the my-resume tile (top right).
-    duna = svg_image(BUNDLE / "duna.svg", 78, DUNA)
-    im.alpha_composite(duna, (x0 + 2 * (TILE + GAP) + TILE // 2 - 39, y0 - duna.height + 14))
+    # Duna, sitting on the my-resume tile (third in the top row).
+    duna = svg_image(BUNDLE / "duna.svg", 66, DUNA)
+    im.alpha_composite(duna, (x0 + 2 * (TILE + GAP) + TILE // 2 - 33, y0 - duna.height + 12))
     # Nothing leaks past the rounded card.
     out = Image.new("RGBA", (W, H), im.getpixel((0, 0)))
     out.paste(im, (0, 0), frame().resize((W, H), Image.Resampling.LANCZOS))
