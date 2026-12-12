@@ -615,6 +615,43 @@
 	}
 }
 
+/* dotptr: one source sends a packet down each pointer, to every agent in turn. */
+.dp-p1 {
+	--dp-y: -14px;
+}
+
+.dp-p3 {
+	--dp-y: 14px;
+}
+
+.site-pj-play .dp-p {
+	animation: site-pj-send 2.4s ease-in-out infinite;
+}
+
+.site-pj-play .dp-p2 {
+	animation-delay: 0.15s;
+}
+
+.site-pj-play .dp-p3 {
+	animation-delay: 0.3s;
+}
+
+@keyframes site-pj-send {
+	0%,
+	15% {
+		transform: none;
+	}
+	55% {
+		transform: translate(23px, var(--dp-y, 0px));
+		opacity: 1;
+	}
+	65%,
+	100% {
+		transform: translate(23px, var(--dp-y, 0px));
+		opacity: 0;
+	}
+}
+
 /* HTB: the cursor blinks and the flag goes up. */
 .htb-cur {
 	animation: site-pj-blink 1s steps(1) infinite;
@@ -817,7 +854,7 @@
 	}
 
 	.site-pj-play .site-pj-sweep,
-	.site-pj-play :is(.gm-a, .gm-b, .gm-root, .rs-ring, .st, .mrm-mark, .mrm-glow),
+	.site-pj-play :is(.gm-a, .gm-b, .gm-root, .rs-ring, .st, .mrm-mark, .mrm-glow, .dp-p),
 	.htb-cur {
 		animation: none;
 	}
