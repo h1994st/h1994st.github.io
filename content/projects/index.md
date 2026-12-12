@@ -35,6 +35,7 @@ summary = "Extract whole-program LLVM bitcode from any build: compiler wrappers 
 links = [
   { label = "rllvm", url = "https://shengtuo.me/rllvm/", primary = true },
   { label = "rules_rllvm", url = "https://shengtuo.me/rules_rllvm/", primary = true },
+  { label = "Demo", url = "https://youtu.be/sFTaJmZRYGc" },
 ]
 [extra.projects.detail]
 kicker = "Rust · Starlark · 2022 – now"
@@ -42,6 +43,7 @@ body = "Static analysis wants the whole program as one LLVM module, but a real b
 parts = [
   { name = "rllvm", text = "Compiler wrappers for any build system. On Homebrew and crates.io, with a Claude Code plugin.", links = [
     { label = "Site", url = "https://shengtuo.me/rllvm/" },
+    { label = "Demo", url = "https://youtu.be/sFTaJmZRYGc" },
     { label = "Code", url = "https://github.com/h1994st/rllvm" },
   ] },
   { name = "rules_rllvm", text = "Bazel rules: one lazy bitcode action per translation unit, no wrapper.", links = [
