@@ -62,6 +62,7 @@ end = "Present"
 summary = "A drop-in Rust replacement for wllvm/gllvm that extracts whole-program LLVM bitcode from any build, with source-level queries for static analysis, vulnerability triage, and coding agents, demonstrated on a use-after-free advisory in Cloudflare's quiche."
 links = [
   { label = "Website", url = "https://shengtuo.me/rllvm/" },
+  { label = "Demo", url = "https://youtu.be/sFTaJmZRYGc" },
   { label = "Code", url = "https://github.com/h1994st/rllvm" },
 ]
 
