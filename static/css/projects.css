@@ -652,6 +652,26 @@
 	}
 }
 
+/* dotfiles: dots link makes each symlink, one row at a time. */
+.site-pj-play .df-l {
+	animation: site-pj-link 0.45s var(--f-ease-spring) backwards;
+}
+
+.site-pj-play .df-l2 {
+	animation-delay: 0.15s;
+}
+
+.site-pj-play .df-l3 {
+	animation-delay: 0.3s;
+}
+
+@keyframes site-pj-link {
+	from {
+		transform: translateX(-8px);
+		opacity: 0;
+	}
+}
+
 /* HTB: the cursor blinks and the flag goes up. */
 .htb-cur {
 	animation: site-pj-blink 1s steps(1) infinite;
@@ -854,7 +874,7 @@
 	}
 
 	.site-pj-play .site-pj-sweep,
-	.site-pj-play :is(.gm-a, .gm-b, .gm-root, .rs-ring, .st, .mrm-mark, .mrm-glow, .dp-p),
+	.site-pj-play :is(.gm-a, .gm-b, .gm-root, .rs-ring, .st, .mrm-mark, .mrm-glow, .dp-p, .df-l),
 	.htb-cur {
 		animation: none;
 	}

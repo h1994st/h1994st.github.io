@@ -4,7 +4,7 @@
     uv run --with pillow --with fonttools --with brotli --with resvg-py tools/og-card/projects.py
 
 A text card in the post cards' style (posts.py draws the card), with the project icons where a
-post's gem would be (four on top, the rest centered under them), and Duna sitting on the my-resume
+post's gem would be (rows of three, the last row centered), and Duna sitting on the my-resume
 tile as she does on the page. The icons come from the page itself: the SVGs in content/projects/
 (rendered with resvg, no browser needed) plus two raster icons copied here from their own repos,
 icons/rllvm.png (rllvm's site/assets/images/logo-short.png) and icons/chromatron.png (chromatron's
@@ -24,7 +24,7 @@ HERE = Path(__file__).resolve().parent
 BUNDLE = ROOT / "content" / "projects"
 
 TILE, GAP, RADIUS = 92, 14, 21
-TOP = 4  # tiles in the first row; the rest sit centered under it
+TOP = 3  # tiles in a row; a short last row sits centered
 # (source, tile background), in the page's card order.
 ICONS = [
     (HERE / "icons" / "rllvm.png", (255, 255, 255)),
@@ -33,6 +33,7 @@ ICONS = [
     (HERE / "icons" / "chromatron.png", None),
     (BUNDLE / "macremote.svg", None),
     (BUNDLE / "dotptr.svg", None),
+    (BUNDLE / "dotfiles.svg", None),
     (BUNDLE / "cairn.svg", None),
     (BUNDLE / "htb.svg", None),
 ]
@@ -74,15 +75,16 @@ def card():
     im = im.resize((W, H), Image.Resampling.LANCZOS).convert("RGBA")
     # The grid sits where a post's gem would, vertically centered, each tile on a soft shadow.
     x0 = W - 64 - (TOP * TILE + (TOP - 1) * GAP)
-    y0 = (H - (2 * TILE + GAP)) // 2 + 30
-    rest = len(ICONS) - TOP
+    rows = -(-len(ICONS) // TOP)
+    y0 = (H - (rows * TILE + (rows - 1) * GAP)) // 2 + 30
+    rest = len(ICONS) - (rows - 1) * TOP
     indent = (TOP - rest) * (TILE + GAP) // 2
     shadow = Image.new("RGBA", (W, H), (0, 0, 0, 0))
     sd = ImageDraw.Draw(shadow)
     spots = []
     for i, (source, bg) in enumerate(ICONS):
-        row, col = (0, i) if i < TOP else (1, i - TOP)
-        x, y = x0 + (indent if row else 0) + col * (TILE + GAP), y0 + row * (TILE + GAP)
+        row, col = divmod(i, TOP)
+        x, y = x0 + (indent if row == rows - 1 else 0) + col * (TILE + GAP), y0 + row * (TILE + GAP)
         sd.rounded_rectangle([x + 6, y + 14, x + TILE - 6, y + TILE + 8], RADIUS, fill=(0, 0, 0, 110))
         spots.append((tile(source, bg), (x, y)))
     im.alpha_composite(shadow.filter(ImageFilter.GaussianBlur(12)))
