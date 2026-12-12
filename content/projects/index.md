@@ -1,6 +1,6 @@
 +++
 title = "Projects"
-description = "Side projects by Shengtuo Hu: rllvm and rules_rllvm for whole-program LLVM bitcode, Grammar-Mutator for AFL++, Chromatron Remake, MacRemote, dotptr, my-resume, cairn and HTB notes."
+description = "Side projects by Shengtuo Hu: rllvm and rules_rllvm for whole-program LLVM bitcode, Grammar-Mutator for AFL++, Chromatron Remake, MacRemote, dotptr, dotfiles, my-resume, cairn and HTB notes."
 template = "projects.html"
 
 # Everything below is rendered by templates/projects.html. Cards appear in
@@ -156,6 +156,26 @@ facts = [
   "`development`: engineering conventions for commits, branches, PRs, writing, dependencies, formatting and GitHub setup",
   "`rllvm` (from h1994st/rllvm): capture LLVM bitcode and query it through an MCP server",
   "Install in Claude Code: `/plugin marketplace add h1994st/dotptr`",
+]
+
+[[extra.projects]]
+id = "dotfiles"
+name = "dotfiles"
+years = "2026"
+brand = "#cba6f7"
+tags = ["tools"]
+icon = "dotfiles.svg"
+summary = "My shell, terminal and editor setup for macOS and Linux, linked by one command."
+links = [
+  { label = "Code", url = "https://github.com/h1994st/dotfiles" },
+]
+[extra.projects.detail]
+kicker = "zsh · tmux · Ghostty · Vim · 2026"
+body = "The files in `home/` have the same paths as the files in `$HOME`, and the `dots` command links each one into place. A change to a linked file is a change in the repository. `bootstrap.sh` prepares a new macOS or Linux machine, and you can run it again. Vim uses Catppuccin Mocha to match Ghostty, cmux and tmux."
+facts = [
+  "`dots update`: pull, link, install plugins and packages, then diagnose the machine",
+  "`-n` on each command shows the changes and makes none; `dots link` backs up a file before it replaces it",
+  "bats tests run in CI on Linux and macOS",
 ]
 
 [[extra.projects]]
