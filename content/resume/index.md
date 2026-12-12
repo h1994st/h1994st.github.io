@@ -16,7 +16,7 @@ contact = [
   { label = "github.com/h1994st", url = "https://github.com/h1994st" },
   { label = "linkedin.com/in/shengtuo", url = "https://www.linkedin.com/in/shengtuo/" },
 ]
-summary = "Security-focused software engineer with a Ph.D. in Computer Science and 5+ years of experience building security tooling, program analysis infrastructure, and large-scale detection systems. Strong background in vulnerability discovery, fuzzing, and network protocol security."
+summary = "Security-focused software engineer with a Ph.D. in Computer Science and 5+ years of experience building security tooling, developer tooling, program analysis infrastructure, and large-scale detection systems. Strong background in vulnerability discovery, fuzzing, and network protocol security."
 skills = [
   { label = "Languages/Tools", value = "C/C++, Python, Rust, Go, Java, SQL (ClickHouse, BigQuery, Postgres), Terraform, Bazel/Buck, Docker, LLVM, Google ADK" },
   { label = "Skills", value = "Fuzzing, Program Analysis, Secure SDLC, Vulnerability Discovery, Network and System Security, Access Control (RBAC), LLM Agents" },
