@@ -74,7 +74,7 @@
 				{%- if d?.facts %}
 				<ul class="site-pj-facts">
 					{%- for f in d.facts %}
-					<li>{{ f | markdown(inline=true) | safe }}</li>
+					<li><span>{{ f | markdown(inline=true) | safe }}</span></li>
 					{%- endfor %}
 				</ul>
 				{%- endif %}

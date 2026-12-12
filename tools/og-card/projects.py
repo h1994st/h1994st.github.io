@@ -3,8 +3,8 @@
 
     uv run --with pillow --with fonttools --with brotli --with resvg-py tools/og-card/projects.py
 
-A text card in the post cards' style (posts.py draws the card), with the seven project icons where
-a post's gem would be (four on top, three centered under them), and Duna sitting on the my-resume
+A text card in the post cards' style (posts.py draws the card), with the project icons where a
+post's gem would be (four on top, the rest centered under them), and Duna sitting on the my-resume
 tile as she does on the page. The icons come from the page itself: the SVGs in content/projects/
 (rendered with resvg, no browser needed) plus two raster icons copied here from their own repos,
 icons/rllvm.png (rllvm's site/assets/images/logo-short.png) and icons/chromatron.png (chromatron's
@@ -32,6 +32,7 @@ ICONS = [
     (BUNDLE / "my-resume.svg", None),
     (HERE / "icons" / "chromatron.png", None),
     (BUNDLE / "macremote.svg", None),
+    (BUNDLE / "dotptr.svg", None),
     (BUNDLE / "cairn.svg", None),
     (BUNDLE / "htb.svg", None),
 ]
@@ -39,7 +40,7 @@ ICONS = [
 DUNA = {"--coat": "#9aa3ad", "--stripe": "#59626d", "--light": "#eceff2",
         "--iris": "#e3a72f", "--nose": "#e48b8b", "--cat-edge": "rgb(255 255 255 / .2)",
         "--cat-shadow": "rgb(0 0 0 / .35)"}
-INTRO = "Compiler tooling, fuzzing, a game I loved as a kid, an iPhone remote for slides, and notes from breaking things on purpose."
+INTRO = "Compiler tooling, fuzzing, agent plugins, a game I loved as a kid, an iPhone slide remote, and notes from breaking things on purpose."
 
 
 def svg_image(path, width, colours=None):

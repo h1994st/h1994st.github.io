@@ -1,6 +1,6 @@
 +++
 title = "Projects"
-description = "Side projects by Shengtuo Hu: rllvm and rules_rllvm for whole-program LLVM bitcode, Grammar-Mutator for AFL++, Chromatron Remake, MacRemote, my-resume, cairn and HTB notes."
+description = "Side projects by Shengtuo Hu: rllvm and rules_rllvm for whole-program LLVM bitcode, Grammar-Mutator for AFL++, Chromatron Remake, MacRemote, dotptr, my-resume, cairn and HTB notes."
 template = "projects.html"
 
 # Everything below is rendered by templates/projects.html. Cards appear in
@@ -12,7 +12,7 @@ template = "projects.html"
 [extra]
 # Share card, from `uv run --with pillow --with fonttools --with brotli --with resvg-py tools/og-card/projects.py`.
 card = "card.png"
-intro = "Things I build on the side: compiler tooling, fuzzing, a game I loved as a kid, an iPhone remote for slides, and notes from breaking things on purpose."
+intro = "Things I build on the side: compiler tooling, fuzzing, agent plugins, a game I loved as a kid, an iPhone slide remote, and notes from breaking things on purpose."
 filters = [
   { id = "tools", label = "Tools" },
   { id = "security", label = "Security" },
@@ -136,6 +136,26 @@ facts = [
   "One-thumb gestures with a haptic for each action, so you never look down",
   "Pairs only when you ask, with a 6-digit code that you allow on the Mac",
   "Peer-to-peer Wi-Fi when venue Wi-Fi blocks devices; no account, no cloud",
+]
+
+[[extra.projects]]
+id = "dotptr"
+name = "dotptr"
+years = "2026"
+brand = "#b0643a"
+tags = ["tools"]
+icon = "dotptr.svg"
+summary = "Dotfiles for the agent era: skills and plugins for Claude Code, Codex and Pi."
+links = [
+  { label = "Code", url = "https://github.com/h1994st/dotptr" },
+]
+[extra.projects.detail]
+kicker = "Claude Code · Codex · Pi · 2026"
+body = "Agents come and go. Workflows stay. dotptr is my collection of agent skills, plugins and configuration. It is a plugin marketplace that Claude Code, Codex and `npx skills` read, and a Pi package for its skills. Each capability has one source of truth and ships through each agent's own distribution, with no custom installer."
+facts = [
+  "`development`: engineering conventions for commits, branches, PRs, writing, dependencies, formatting and GitHub setup",
+  "`rllvm` (from h1994st/rllvm): capture LLVM bitcode and query it through an MCP server",
+  "Install in Claude Code: `/plugin marketplace add h1994st/dotptr`",
 ]
 
 [[extra.projects]]
