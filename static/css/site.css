@@ -1,19 +1,19 @@
 /* Site-only styles on top of facet: unlayered, so they win without !important. */
 
-/* The CRT screen from the old theme, on facet tokens: a Moss glow, scanlines, phosphor text. The
+/* The CRT screen from the old theme, on facet tokens: a Malachite glow, scanlines, phosphor text. The
    screen is dark in both themes; in the light theme it is a softer deep green with a vignette, and
-   the phosphor stays lit (the dark theme's Moss), so it glows on a light page too. */
+   the phosphor stays lit (the dark theme's Malachite), so it glows on a light page too. */
 .site-crt {
-  --site-phosphor: var(--f-unless-light, var(--f-accent)) var(--f-unless-dark, oklch(0.76 0.06 130));
+  --site-phosphor: var(--f-unless-light, var(--f-accent)) var(--f-unless-dark, oklch(0.776 0.047 164));
   position: relative;
   overflow: hidden;
   border-radius: var(--f-r-lg);
   corner-shape: squircle;
   background: radial-gradient(
     var(--f-unless-light, color-mix(in oklch, var(--f-accent) 34%, black))
-      var(--f-unless-dark, oklch(0.33 0.035 140)),
+      var(--f-unless-dark, oklch(0.33 0.035 168)),
     var(--f-unless-light, color-mix(in oklch, var(--f-accent) 9%, black))
-      var(--f-unless-dark, oklch(0.2 0.02 150)) 80%
+      var(--f-unless-dark, oklch(0.2 0.02 175)) 80%
   );
   box-shadow:
     inset 0 0 0 1px rgb(255 255 255 / 0.06),

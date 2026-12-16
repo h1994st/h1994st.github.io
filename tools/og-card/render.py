@@ -5,7 +5,7 @@ post: the home page, lists, the resume, the notebook.
     uv run --with pillow --with fonttools --with brotli tools/og-card/render.py
 
 A text card in the post cards' style (posts.py draws both): role, name and a one-line lead on the
-left of the deep Moss card, the home page's gem on the right. Edit this script, not the PNG; the
+left of the deep Malachite card, the home page's gem on the right. Edit this script, not the PNG; the
 output is deterministic.
 """
 import hashlib

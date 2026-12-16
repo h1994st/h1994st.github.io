@@ -412,8 +412,8 @@
 	}
 }
 
-/* Chromatron: a red, green and blue beam sweeps across the banner, in facet's Rose, Moss and
-   Slate so it stays muted. */
+/* Chromatron: a red, green and blue beam sweeps across the banner, in facet's danger, success
+   and info colors, so it stays muted. */
 .site-pj-sweep {
 	position: absolute;
 	inset: 0;
