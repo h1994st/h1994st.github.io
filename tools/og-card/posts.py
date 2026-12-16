@@ -4,7 +4,7 @@
 uv run --with pillow --with fonttools --with brotli tools/og-card/posts.py [--out static/cards]
 
 Every post under content/blog gets one. Without its own [extra] card: date and tags, title,
-description and byline on the left of a deep Moss card, a generated gem on the right. With one:
+description and byline on the left of a deep Malachite card, a generated gem on the right. With one:
 the post's image stays primary on the left (card_fit = "fit": whole, ~70% wide; "fill": covering,
 right third faded) and fades into the generated card. The gem is random but seeded with the post's
 path (and [extra] card_seed), so builds are reproducible. Remote cards (paths not in this repo)
@@ -66,11 +66,13 @@ def oklch_to_rgb(lightness, chroma, hue):
     return tuple(encode(x) for x in linear)
 
 
-PAGE = (0x13, 0x16, 0x1C)
-DEEP = oklch_to_rgb(0.42, 0.06, 130)
-DEEPER = oklch_to_rgb(0.28, 0.05, 140)
-ON = oklch_to_rgb(0.97, 0.008, 130)
-MOSS = oklch_to_rgb(0.76, 0.06, 130)
+# facet's Malachite palette (dark theme): its paper, ink and accent. The card keeps the old
+# deep lightness (0.42), darker than the palette's 0.5, so the smaller text stays easy to read.
+PAGE = oklch_to_rgb(0.218, 0.011, 61)
+DEEP = oklch_to_rgb(0.42, 0.042, 165)
+DEEPER = oklch_to_rgb(0.28, 0.035, 170)
+ON = oklch_to_rgb(0.936, 0.02, 85)
+ACCENT = oklch_to_rgb(0.776, 0.047, 164)
 
 
 def mix(a, b, t):
@@ -238,7 +240,7 @@ def gem(rnd, box):
 def _draw_gem(d, rnd, box):
     edge = mix(DEEP, ON, 0.14)
     for poly, lit in _gem(rnd, box):
-        fill = mix(DEEP, MOSS, 0.05 + 0.6 * lit)
+        fill = mix(DEEP, ACCENT, 0.05 + 0.6 * lit)
         d.polygon([(x * S, y * S) for x, y in poly], fill=fill, outline=edge, width=S)
 
 
@@ -257,7 +259,7 @@ def frame():
 
 
 def background(seed, gem=True):
-    """A generated card at 2x: page color around a rounded deep Moss card, fading to a deeper
+    """A generated card at 2x: page color around a rounded deep Malachite card, fading to a deeper
     green, a dot grid that brightens to the right and, if `gem`, the gem seeded by `seed`."""
     c = Image.new("RGB", (W * S, H * S), PAGE)
     d = ImageDraw.Draw(c)
@@ -267,7 +269,7 @@ def background(seed, gem=True):
         for gy in range(80, H - 80, 28):
             a = max(0.0, (gx - 560) / 600)
             r = 1.6 * S
-            d.ellipse((gx * S - r, gy * S - r, gx * S + r, gy * S + r), fill=mix(DEEP, MOSS, 0.12 + 0.4 * a))
+            d.ellipse((gx * S - r, gy * S - r, gx * S + r, gy * S + r), fill=mix(DEEP, ACCENT, 0.12 + 0.4 * a))
     if gem:
         _draw_gem(d, random.Random(seed), GEM_BOX)
     out = Image.new("RGB", (W * S, H * S), PAGE)

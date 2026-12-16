@@ -3,8 +3,8 @@
 
     uv run --with fonttools --with brotli --with resvg-py --with pillow tools/icon/render.py
 
-"0xHu" in Geist Mono Bold (facet's monospace, read from the submodule) on a deep Moss tile, the
-same Moss as the share cards. The letters are outlined into the SVG, so the icon never depends on
+"0xHu" in Geist Mono Bold (facet's monospace, read from the submodule) on a deep Malachite tile, the
+same Malachite as the share cards. The letters are outlined into the SVG, so the icon never depends on
 an installed font. The SVG tile has rounded corners; the apple-touch icon is full-bleed because iOS
 rounds it itself. Edit this script, not the files; output is deterministic.
 """
@@ -22,8 +22,8 @@ from PIL import Image
 ROOT = Path(__file__).resolve().parents[2]
 FONT = ROOT / "static/vendor/facet/dist/fonts/geist-mono.woff2"
 TEXT, SIZE, TRACK = "0xHu", 23.5, -0.6  # em size and tracking in px of the 64 px tile
-INK = "#cfddc2"  # pale Moss, oklch(0.88 0.04 130)
-TOP, BOTTOM = "#4b5f37", "#2a381c"  # deep Moss gradient, around oklch(0.42 0.06 130)
+INK = "#c6ded2"  # pale Malachite, oklch(0.88 0.03 164)
+TOP, BOTTOM = "#426052", "#203930"  # deep Malachite gradient, oklch(0.46 0.042 165) to (0.32 0.035 170)
 
 
 def outline(text):

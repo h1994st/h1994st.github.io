@@ -31,7 +31,7 @@ def test_every_page_has_its_head(public_dir):
         if is_redirect(html):
             continue
         for needle in ('<link rel="canonical"', 'property="og:title"', 'property="og:image"',
-                       'name="description"', 'name="twitter:card"', "data-accent=\"moss\"",
+                       'name="description"', 'name="twitter:card"', "data-palette=\"malachite\"",
                        'data-f-ga4="G-ZMH6NLL7C7"', "/vendor/facet/dist/facet.css"):
             assert needle in html, (path, needle)
         assert re.search(r"<title>[^<]+</title>", html), path

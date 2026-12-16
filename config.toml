@@ -94,7 +94,7 @@ show = false
 [extra.site]
 home_title = "Shengtuo Hu - Security Researcher"
 twitter = "@nu1lptr_ext"
-accent = "moss"                     # <html data-accent>
+palette = "malachite"              # <html data-palette>, a facet mineral palette
 facet = "/vendor/facet/dist"        # where facet's files are served from
 ga4 = "G-ZMH6NLL7C7"                # <html data-f-ga4>, read by facet's analytics.js
 
