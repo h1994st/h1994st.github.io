@@ -28,7 +28,7 @@ org = "Palo Alto Networks"
 location = "Santa Clara, CA"
 start = "Aug 2024"
 end = "Present"
-summary = "Program analysis, developer tooling, and LLM-agent platforms for network security products."
+summary = "Program analysis and developer tooling, traffic and file analysis for inline threat and data-loss prevention, and LLM agents for network security products."
 
 [[extra.experience]]
 title = "Backend Software Engineer (Senior)"
