@@ -2,8 +2,7 @@
 authors = ["Shengtuo Hu"]
 title = "applestore"
 description = "A pwnable.tw writeup: a cart item that lives on the stack, three leaks, and an unlink that moves ebp into the GOT, with a step-by-step memory trace."
-date = 2026-12-23T22:00:00-08:00
-draft = true
+date = 2026-12-23T22:40:00-08:00
 [taxonomies]
 tags = ["pwnable.tw", "Reverse Engineering"]
 [extra]
