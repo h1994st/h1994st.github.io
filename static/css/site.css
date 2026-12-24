@@ -39,41 +39,46 @@
     0 0 0.75rem var(--site-phosphor);
 }
 
-/* Zola's GitHub alerts (blockquote.markdown-alert-<kind>) look like facet alerts. */
+/* Zola's GitHub alerts (blockquote.markdown-alert-<kind>) are facet alerts: the values below are
+   .f-alert's, and they also undo facet's large serif blockquote text. */
 .f-prose blockquote[class^="markdown-alert-"] {
+  position: relative;
   margin: var(--f-space-5) 0;
-  padding: var(--f-space-3) var(--f-space-4);
-  border: 1px solid color-mix(in oklch, var(--site-alert) 40%, transparent);
+  padding: 0.85rem 1rem;
+  border: 1px solid color-mix(in oklch, var(--site-alert) 35%, transparent);
   border-radius: var(--f-r-md);
-  background: color-mix(in oklch, var(--site-alert) 14%, transparent);
+  background: color-mix(in oklch, var(--site-alert) 16%, transparent);
   color: var(--f-fg);
+  font: 0.92rem / var(--f-leading) var(--f-font-sans);
 }
-.f-prose blockquote[class^="markdown-alert-"] { position: relative; }
+/* Paragraph spacing, shared with the alert shortcode's .f-alert: none around the text. */
+.f-prose :is(blockquote[class^="markdown-alert-"], .f-alert) > p:not(.f-alert__title) { margin: var(--f-space-2) 0 0; }
 .f-prose blockquote[class^="markdown-alert-"]::before {
   display: block;
   margin-bottom: var(--f-space-1);
   padding-left: calc(1rem + var(--f-space-2));
   /* facet's .f-alert__title color: nudged toward the text so the label keeps 4.5:1. */
   color: color-mix(in oklch, var(--site-alert), var(--f-fg) 30%);
-  font: 600 var(--f-text-sm) / 1.4 var(--f-font-sans);
+  font-weight: 600;
   content: var(--site-alert-label);
 }
+.f-prose :is(blockquote[class^="markdown-alert-"] > p:first-child, .f-alert > .f-alert__title + p) { margin-top: 0; }
 /* The icon, drawn as facet's .f-alert__title::before does: a masked square of the label color. */
 .f-prose blockquote[class^="markdown-alert-"]::after {
   position: absolute;
-  top: var(--f-space-3);
-  left: var(--f-space-4);
+  top: 0.85rem;
+  left: 1rem;
   width: 1rem;
-  height: calc(1.4 * var(--f-text-sm));
+  height: calc(1em * var(--f-leading));
   background: color-mix(in oklch, var(--site-alert), var(--f-fg) 30%);
   mask: var(--site-alert-icon) center / contain no-repeat;
   content: "";
 }
-.f-prose .markdown-alert-note { --site-alert: var(--f-info); --site-alert-label: "Note"; --site-alert-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%23000' stroke-width='1.6' stroke-linecap='round'%3E%3Ccircle cx='8' cy='8' r='6.2'/%3E%3Cpath d='M8 7.2v3.6M8 5.1v.1'/%3E%3C/svg%3E"); }
-.f-prose .markdown-alert-tip { --site-alert: var(--f-success); --site-alert-label: "Tip"; --site-alert-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%23000' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='8' cy='8' r='6.2'/%3E%3Cpath d='m5.3 8.2 1.8 1.8 3.6-3.8'/%3E%3C/svg%3E"); }
-.f-prose .markdown-alert-important { --site-alert: var(--f-info); --site-alert-label: "Important"; --site-alert-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%23000' stroke-width='1.6' stroke-linecap='round'%3E%3Ccircle cx='8' cy='8' r='6.2'/%3E%3Cpath d='M8 7.2v3.6M8 5.1v.1'/%3E%3C/svg%3E"); }
-.f-prose .markdown-alert-warning { --site-alert: var(--f-warning); --site-alert-label: "Warning"; --site-alert-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%23000' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M8 2.2 14.2 13H1.8z'/%3E%3Cpath d='M8 6.6v3M8 11.6v.1'/%3E%3C/svg%3E"); }
-.f-prose .markdown-alert-caution { --site-alert: var(--f-danger); --site-alert-label: "Caution"; --site-alert-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%23000' stroke-width='1.6' stroke-linecap='round'%3E%3Ccircle cx='8' cy='8' r='6.2'/%3E%3Cpath d='m5.9 5.9 4.2 4.2M10.1 5.9l-4.2 4.2'/%3E%3C/svg%3E"); }
+.f-prose .markdown-alert-note { --site-alert: var(--f-info); --site-alert-label: "Note"; --site-alert-icon: var(--f-icon-info); }
+.f-prose .markdown-alert-tip { --site-alert: var(--f-success); --site-alert-label: "Tip"; --site-alert-icon: var(--f-icon-success); }
+.f-prose .markdown-alert-important { --site-alert: var(--f-info); --site-alert-label: "Important"; --site-alert-icon: var(--f-icon-info); }
+.f-prose .markdown-alert-warning { --site-alert: var(--f-warning); --site-alert-label: "Warning"; --site-alert-icon: var(--f-icon-warning); }
+.f-prose .markdown-alert-caution { --site-alert: var(--f-danger); --site-alert-label: "Caution"; --site-alert-icon: var(--f-icon-danger); }
 
 /* Year headings on the home page are h3s (under "Writing"): same look as facet's h2 rule. */
 .f-list__year > h3 {

@@ -1,0 +1,15 @@
+{#- facet's step-by-step memory trace (.f-trace; the data format is at the top of facet's trace.js):
+
+      {{<trace src="trace.json" caption="..." />}}
+
+    `src` is a JSON file in the post's page bundle. The figure is .f-wide, and only the reading
+    layout has a wide column, so the post sets `toc = false` in its [extra] (the inline TOC is sticky
+    and would slide over the figure). -#}
+{% component trace(src, caption="") %}
+<figure class="f-figure f-figure--bare f-wide">
+<div class="f-trace" data-f-trace="{{ src }}"><p>This step-by-step memory trace needs JavaScript.</p></div>
+{%- if caption %}
+<figcaption>{{ caption }}</figcaption>
+{%- endif %}
+</figure>
+{%- endcomponent trace -%}

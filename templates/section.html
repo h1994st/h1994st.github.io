@@ -33,7 +33,7 @@
   {%- endif %}
   {%- set subs = section.subsections %}
   {%- if subs | length > 0 %}
-  <p class="f-meta">Also: {% for s in subs %}{% set ss = get_section(path=s) %}<a href="{{ ss.permalink }}">{{ ss.title }}</a>{% endfor %}</p>
+  <p class="f-meta">Also: {% for s in subs %}{% set ss = get_section(path=s) %}<a href="{{ ss.permalink }}">{{ ss.title }}</a>{% if not loop.last %} · {% endif %}{% endfor %}</p>
   {%- endif %}
 </main>
 {% endblock main %}

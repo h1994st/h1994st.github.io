@@ -19,6 +19,9 @@
 /blog/page/1/
 /blog/page/2/
 /blog/page/3/
+/blog/pwnable-tw/
+/blog/pwnable-tw/applestore/
+/blog/pwnable-tw/page/1/
 /blog/shell-upgrade/
 /blog/ssh-x11-forwarding/
 /blog/whole-program-bitcode/
@@ -53,6 +56,9 @@
 /tags/llvm/
 /tags/llvm/atom.xml
 /tags/llvm/rss.xml
+/tags/pwnable-tw/
+/tags/pwnable-tw/atom.xml
+/tags/pwnable-tw/rss.xml
 /tags/reverse-engineering/
 /tags/reverse-engineering/atom.xml
 /tags/reverse-engineering/rss.xml
