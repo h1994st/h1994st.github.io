@@ -35,4 +35,7 @@
 {% block body_extra %}
 {%- if config.extra.features.code_copy %}<script type="module" src="{{ get_url(path='js/site/code-copy.js') }}"></script>{% endif %}
 {%- if config.extra.features.share %}<script type="module" src="{{ get_url(path='js/site/share.js') }}"></script>{% endif %}
+{%- for script in page.extra.scripts | default(value=[]) %}
+<script type="module" src="{{ get_url(path=script) | safe }}"></script>
+{%- endfor %}
 {% endblock body_extra %}

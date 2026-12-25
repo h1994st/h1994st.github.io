@@ -1,7 +1,9 @@
-{%- if config.extra.features.backlinks and page.backlinks | length > 0 %}
+{#- Zola counts in-page anchor links (`#id`) as backlinks to the page itself; drop those. #}
+{%- set bl = page.backlinks %}
+{%- if config.extra.features.backlinks and (bl | length > 1 or (bl | length == 1 and bl[0].permalink != page.permalink)) %}
 <aside class="site-backlinks">
   <h2>Pages linking here</h2>
-  <ul>{% for b in page.backlinks %}<li><a href="{{ b.permalink }}">{{ b.title }}</a></li>{% endfor %}</ul>
+  <ul>{% for b in page.backlinks %}{% if b.permalink != page.permalink %}<li><a href="{{ b.permalink }}">{{ b.title }}</a></li>{% endif %}{% endfor %}</ul>
 </aside>
 {%- endif %}
 {%- if page.lower or page.higher %}

@@ -48,3 +48,30 @@ def test_backlinks_list_pages_linking_here(public_dir):
     pages = [public_dir / p.lstrip("/") / "index.html" for p in site_paths() if not p.endswith(".html")]
     hits = [f for f in pages if f.is_file() and "site-backlinks" in f.read_text()]
     assert hits
+    # Zola counts in-page anchor links (`#id`) as links to the page itself; those are not backlinks.
+    for f in hits:
+        aside = f.read_text().split('<aside class="site-backlinks">', 1)[1].split("</aside>", 1)[0]
+        own = "/" + str(f.parent.relative_to(public_dir)) + "/"
+        assert f'{own}"' not in aside, f"{own} lists itself"
+
+
+def test_animated_figures_draw_and_respond(site_url, page_factory):
+    """A post's own script (front matter `scripts`) draws every figure of the HTTP/3 post, even with
+    reduced motion, and its controls change what the figures show."""
+    page = page_factory(reduced_motion=True)
+    page.goto(f"{site_url}/blog/http3-illustrated/")
+    figs = "[...document.querySelectorAll('.h3-fig svg')]"
+    assert page.evaluate(f"{figs}.length") == 10
+    page.wait_for_function(f"{figs}.every(s => s.childElementCount > 0)")
+    race = "document.querySelector('#h3-race svg').innerHTML"
+    before = page.evaluate(race)
+    page.locator("#h3-race label", has_text="No loss").click()
+    assert page.evaluate(race) != before
+    # Two round trips before the first request over TCP and TLS 1.3, at the chosen round trip.
+    page.fill("#h3-rtt", "300")
+    page.dispatch_event("#h3-rtt", "input")
+    assert "600 ms" in page.evaluate("document.querySelector('#h3-shake svg').textContent")
+    play = page.locator("#h3-walk .f-btn")
+    label = play.inner_text()
+    play.click()
+    assert play.inner_text() != label
