@@ -1,0 +1,125 @@
+/* Figures for the HTTP/3 post. js/http3.js draws each .h3-fig's <svg> and adds its Play button
+ * and scrubber. The frame and caption are facet's .f-figure; everything here is on facet tokens,
+ * so both themes and the site's palette follow automatically. The three packet colors are facet's
+ * info, danger and success colors: blue and green for traffic, red also for loss. */
+
+.h3-fig {
+	--h3-a: var(--f-info);
+	--h3-b: var(--f-danger);
+	--h3-c: var(--f-success);
+	--h3-on: var(--f-bg);
+}
+
+.h3-fig svg {
+	display: block;
+	width: 100%;
+	overflow: hidden;
+}
+
+.h3-fig svg text {
+	font: 600 14px var(--f-font-sans);
+	fill: var(--f-fg);
+}
+
+.h3-ctl {
+	display: flex;
+	flex-wrap: wrap;
+	gap: var(--f-space-2) var(--f-space-3);
+	align-items: center;
+	margin-top: var(--f-space-3);
+}
+
+.h3-ctl .f-btn {
+	min-width: 6rem;
+}
+
+.h3-ctl input[type="range"] {
+	flex: 1 1 10rem;
+	margin: 0;
+	accent-color: var(--f-accent);
+}
+
+.h3-ctl label {
+	color: var(--f-fg-2);
+	font: 600 var(--f-text-sm) var(--f-font-sans);
+}
+
+/* Evolution: three small pipes side by side, stacked on narrow screens. */
+.h3-evo {
+	display: grid;
+	grid-template-columns: repeat(auto-fit, minmax(min(12rem, 100%), 1fr));
+	gap: var(--f-space-5);
+	margin-block: var(--f-space-5);
+}
+
+.h3-evo .h3-fig {
+	margin: 0 0 var(--f-space-3);
+}
+
+.h3-evo p {
+	margin: 0 0 var(--f-space-2);
+	font-size: var(--f-text-sm);
+}
+
+/* Frame headers as byte strips: kept fields, dropped fields, and what QUIC took over. */
+.h3-bytes {
+	display: grid;
+	grid-template-columns: repeat(9, minmax(0, 1fr));
+	gap: 3px;
+	margin: var(--f-space-2) 0 var(--f-space-4);
+	font: 600 var(--f-text-sm) / 1.2 var(--f-font-sans);
+}
+
+.h3-bytes span {
+	padding: 0.7rem 0.3rem;
+	border-radius: var(--f-r-xs);
+	background: var(--f-info);
+	color: var(--f-bg);
+	text-align: center;
+	overflow-wrap: anywhere;
+}
+
+.h3-bytes .gone {
+	background: var(--f-danger);
+}
+
+.h3-bytes .move {
+	border: 2px dashed var(--f-danger);
+	background: none;
+	color: var(--f-fg);
+}
+
+/* QPACK: a header, how long it is in full, and the byte that replaces it. */
+.h3-hx {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr) auto auto;
+	gap: var(--f-space-2) var(--f-space-3);
+	align-items: center;
+	margin: var(--f-space-4) 0;
+	font: 600 var(--f-text-sm) var(--f-font-mono);
+}
+
+.h3-hx i {
+	width: var(--w);
+	height: 0.6rem;
+	border-radius: var(--f-r-pill);
+	background: var(--f-line-2);
+}
+
+.h3-hx b {
+	padding: 0.3rem 0.6rem;
+	border-radius: var(--f-r-xs);
+	background: var(--f-info);
+	color: var(--f-bg);
+	text-align: center;
+}
+
+@media (max-width: 600px) {
+	.h3-bytes {
+		font-size: 0.75rem;
+	}
+
+	.h3-bytes span {
+		padding-inline: 0.15rem;
+	}
+}
