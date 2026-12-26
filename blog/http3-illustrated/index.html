@@ -1,0 +1,411 @@
+<!doctype html>
+<html lang="en" data-palette="malachite" data-f-ga4="G-ZMH6NLL7C7">
+<head>
+<meta charset="UTF-8" />
+	<meta name="viewport" content="width=device-width, initial-scale=1" /><script>try{var t=localStorage.getItem("facet-theme");if(/^(dark|light|auto)$/.test(t))document.documentElement.dataset.theme=t}catch(e){}</script>
+	<meta name="description" content="What HTTP/3 and QUIC add on top of HTTP/2, in animated figures: head-of-line blocking at the transport layer, streams in QUIC, the combined handshake, connection IDs and QPACK." />
+	<meta name="author" content="Shengtuo Hu" />
+	<meta name="theme-color" content="#13161c" media="(prefers-color-scheme: dark)" />
+	<meta name="theme-color" content="#f5f7f9" media="(prefers-color-scheme: light)" />
+	<title>HTTP/3, Illustrated - nu1lptr</title>
+	<link rel="canonical" href="https://shengtuo.me/blog/http3-illustrated/" /><link rel="icon" href="https://shengtuo.me/favicon.ico" sizes="32x32" />
+	<link rel="icon" href="https://shengtuo.me/favicon.svg" type="image/svg+xml" />
+	<link rel="apple-touch-icon" href="https://shengtuo.me/apple-touch-icon.png" />
+	<link rel="alternate" type="application/rss+xml" title="nu1lptr - RSS Feed" href="https://shengtuo.me/rss.xml" />
+	<link rel="alternate" type="application/atom+xml" title="nu1lptr - Atom Feed" href="https://shengtuo.me/atom.xml" />
+	<link rel="stylesheet" href="https://shengtuo.me/vendor/facet/dist/facet.css" />
+	<link rel="stylesheet" href="https://shengtuo.me/vendor/facet/dist/cast/cast-layered.css" />
+	<link rel="stylesheet" href="https://shengtuo.me/vendor/facet/dist/icons.css" />
+	<link rel="stylesheet" href="https://shengtuo.me/giallo.css" />
+	<link rel="stylesheet" href="https://shengtuo.me/css/site.css" />
+	<link rel="stylesheet" href="https://shengtuo.me/css/http3.css" />
+
+	<meta property="og:site_name" content="nu1lptr" /><meta property="og:title" content="HTTP/3, Illustrated" />
+	<meta property="og:url" content="https://shengtuo.me/blog/http3-illustrated/" />
+	<meta property="og:description" content="What HTTP/3 and QUIC add on top of HTTP/2, in animated figures: head-of-line blocking at the transport layer, streams in QUIC, the combined handshake, connection IDs and QPACK." />
+	<meta property="og:image" content="https://shengtuo.me/cards/blog/http3-illustrated.png" />
+	<meta property="og:locale" content="en_US" />
+	<meta property="og:type" content="article" />
+	<meta property="article:published_time" content="2026-12-24T12:00:00-08:00" />
+	<meta property="article:author" content="Shengtuo Hu" />
+	<meta property="article:tag" content="HTTP/3" />
+	<meta property="article:tag" content="QUIC" />
+	<meta property="article:tag" content="Networking" /><meta name="twitter:card" content="summary_large_image" />
+	<meta name="twitter:title" content="HTTP/3, Illustrated" />
+	<meta name="twitter:description" content="What HTTP/3 and QUIC add on top of HTTP/2, in animated figures: head-of-line blocking at the transport layer, streams in QUIC, the combined handshake, connection IDs and QPACK." />
+	<meta name="twitter:image" content="https://shengtuo.me/cards/blog/http3-illustrated.png" />
+	<meta name="twitter:site" content="@nu1lptr_ext" />
+	<meta name="twitter:creator" content="@nu1lptr_ext" /><script type="application/ld+json">
+{
+	"@context": "https://schema.org",
+	"@type": "BlogPosting",
+	"@id": "https://shengtuo.me/blog/http3-illustrated/#article",
+	"mainEntityOfPage": "https://shengtuo.me/blog/http3-illustrated/",
+	"url": "https://shengtuo.me/blog/http3-illustrated/",
+	"headline": "HTTP/3, Illustrated",
+	"description": "What HTTP/3 and QUIC add on top of HTTP/2, in animated figures: head-of-line blocking at the transport layer, streams in QUIC, the combined handshake, connection IDs and QPACK.",
+	"datePublished": "2026-12-24T12:00:00-08:00",
+	"dateModified": "2026-12-24T12:00:00-08:00",
+	"image": "https://shengtuo.me/cards/blog/http3-illustrated.png",
+	"keywords": ["HTTP/3","QUIC","Networking"],
+	"inLanguage": "en",
+	"author": {
+		"@type": "Person",
+		"@id": "https://shengtuo.me/#person",
+		"name": "Shengtuo Hu",
+		"url": "https://shengtuo.me/"
+	},
+	"publisher": { "@id": "https://shengtuo.me/#person" }
+}
+</script>
+
+
+
+</head>
+<body>
+  <a class="f-visually-hidden" href="#main">Skip to content</a>
+  <nav class="f-nav f-nav--fixed" aria-label="Site">
+  <a class="f-nav__brand" href="https://shengtuo.me">nu1lptr</a>
+  <a href="https://shengtuo.me/blog/" aria-current="page">Blog</a>
+  <a href="https://shengtuo.me/projects/">Projects</a>
+  <a href="https://shengtuo.me/resume/">Resume</a>
+  <button class="f-btn f-btn--quiet site-search-open" type="button" aria-label="Search" title="Search (/)" hidden>
+    <svg class="site-search-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m15.5 15.5 5 5"/></svg>
+  </button>
+  <button class="f-theme-toggle" type="button" data-f-theme-toggle>Auto</button>
+</nav>
+
+  
+<main id="main" class="f-docs f-prose" data-f-code-ln="true" data-f-code-wrap="true" data-f-code-frame="false">
+  <nav class="f-toc" aria-label="On this page" data-f-scrollspy>
+  <p class="f-docs__label">On this page</p>
+  <a href="#http-2-and-http-3-side-by-side">HTTP/2 and HTTP/3 side by side</a>
+  <a href="#head-of-line-blocking-moved-down-a-layer">Head-of-line blocking moved down a layer</a>
+  <a href="#quic-what-the-transport-does-now">QUIC: what the transport does now</a><a class="site-toc-sub" href="#streams-and-flow-control">Streams and flow control</a><a class="site-toc-sub" href="#loss-recovery-with-fresh-packet-numbers">Loss recovery with fresh packet numbers</a><a class="site-toc-sub" href="#one-handshake-for-transport-and-tls">One handshake for transport and TLS</a><a class="site-toc-sub" href="#0-rtt-why-and-how">0-RTT: why and how</a><a class="site-toc-sub" href="#connection-ids-and-migration">Connection IDs and migration</a>
+  <a href="#http-3-a-thinner-http-on-top">HTTP/3: a thinner HTTP on top</a><a class="site-toc-sub" href="#frames-and-streams">Frames and streams</a><a class="site-toc-sub" href="#qpack-replaces-hpack">QPACK replaces HPACK</a>
+  <a href="#deploying-http-3">Deploying HTTP/3</a><a class="site-toc-sub" href="#finding-http-3">Finding HTTP/3</a><a class="site-toc-sub" href="#who-implements-it">Who implements it</a><a class="site-toc-sub" href="#costs">Costs</a>
+  <a href="#security">Security</a>
+  <a href="#what-comes-next">What comes next</a>
+  <a href="#sources">Sources</a>
+</nav>
+
+  <article class="site-post">
+<header class="f-reading__title">
+  <p class="f-kicker"><a href="https://shengtuo.me/blog/">nu1lptr&#39;s Blog</a></p>
+  <h1>HTTP/3, Illustrated</h1>
+  <p class="f-meta site-post-meta">
+    <time datetime="2026-12-24">Dec 24, 2026</time> · 14 min read · <a href="https://shengtuo.me/tags/http-3/">HTTP/3</a> · <a href="https://shengtuo.me/tags/quic/">QUIC</a> · <a href="https://shengtuo.me/tags/networking/">Networking</a> · <button class="f-btn f-btn--quiet site-share" type="button">Share</button><span class="site-share-status" role="status"></span>
+  </p>
+</header>
+
+    <p>This post assumes you know HTTP/2: streams, frames, HPACK. It covers what HTTP/3 and QUIC add,
+and the one problem behind most of it: <strong>head-of-line (HOL) blocking</strong>. HTTP/2 and HTTP/3 both
+attack it, but at different layers. The figures are animated; each has Play and a scrubber, and
+they hold still if your system asks for reduced motion.</p>
+<p>New in HTTP/3 and QUIC, in the order this post covers them:</p>
+<ul>
+<li><a href="https://shengtuo.me/blog/http3-illustrated/#streams-and-flow-control"><strong>Streams in the transport.</strong></a> QUIC, not HTTP, multiplexes, so a
+lost packet blocks only its own stream.</li>
+<li><a href="https://shengtuo.me/blog/http3-illustrated/#loss-recovery-with-fresh-packet-numbers"><strong>Fresh packet numbers.</strong></a> A retransmission travels in
+a new packet with a new number.</li>
+<li><a href="https://shengtuo.me/blog/http3-illustrated/#one-handshake-for-transport-and-tls"><strong>One handshake for transport and TLS 1.3</strong></a>, and
+<a href="https://shengtuo.me/blog/http3-illustrated/#0-rtt-why-and-how"><strong>0-RTT</strong></a> for returning clients.</li>
+<li><a href="https://shengtuo.me/blog/http3-illustrated/#connection-ids-and-migration"><strong>Connection IDs.</strong></a> A connection survives a change of address.</li>
+<li><a href="https://shengtuo.me/blog/http3-illustrated/#frames-and-streams"><strong>Thinner HTTP frames</strong></a> without stream IDs or flags, and unidirectional
+streams for control data.</li>
+<li><a href="https://shengtuo.me/blog/http3-illustrated/#qpack-replaces-hpack"><strong>QPACK</strong></a>, which replaces HPACK so that headers can arrive out of order.</li>
+</ul>
+<h2 id="http-2-and-http-3-side-by-side"><a class="zola-anchor" href="#http-2-and-http-3-side-by-side" aria-label="Link to this section">#</a>
+HTTP/2 and HTTP/3 side by side</h2>
+<p>The differences at a glance. The sections after the table explain the new rows.</p>
+<table><thead><tr><th>Feature</th><th>HTTP/2</th><th>HTTP/3</th></tr></thead><tbody>
+<tr><td>Transport</td><td>TCP</td><td>QUIC over UDP</td></tr>
+<tr><td>HOL blocking</td><td>In TCP: one lost packet stops every stream</td><td>Only streams with data in the lost packet wait</td></tr>
+<tr><td>Setup before the first request</td><td>TCP, then TLS 1.3: 2 round trips</td><td>1 round trip, or 0 for a returning client</td></tr>
+<tr><td>Encryption</td><td>Optional in the standard, required by browsers</td><td>Always on, TLS 1.3 or later. Most transport details are hidden too</td></tr>
+<tr><td>Flow control</td><td>HTTP's WINDOW_UPDATE frames</td><td>QUIC, per stream and per connection</td></tr>
+<tr><td>Header compression</td><td>HPACK</td><td>QPACK</td></tr>
+<tr><td>Cancel one request</td><td>RST_STREAM frame</td><td>QUIC's RESET_STREAM and STOP_SENDING</td></tr>
+<tr><td>Priorities</td><td>Dependency tree, now deprecated</td><td>Simple urgency and incremental signals (RFC 9218), also usable in HTTP/2</td></tr>
+<tr><td>Server push</td><td>Defined, dropped by Chrome and Firefox</td><td>Defined, rarely implemented</td></tr>
+<tr><td>Connection identity</td><td>Addresses and ports</td><td>Connection IDs, so it survives a change of network</td></tr>
+</tbody></table>
+<h2 id="head-of-line-blocking-moved-down-a-layer"><a class="zola-anchor" href="#head-of-line-blocking-moved-down-a-layer" aria-label="Link to this section">#</a>
+Head-of-line blocking moved down a layer</h2>
+<p>HTTP/1.1 has HOL blocking at the HTTP layer: a connection returns one response at a time, so a slow
+response holds up the ones behind it. HTTP/2 removed that with streams, but put them all inside
+one TCP connection. TCP delivers one ordered byte stream, so one lost packet holds up every stream
+until it is retransmitted. That is HOL blocking at the transport layer, and on lossy links it can
+make HTTP/2 slower than HTTP/1.1 with six connections.</p>
+<p>Each version fixed one queue and exposed the next:</p>
+<div class="h3-evo">
+<div><figure class="f-figure h3-fig" id="h3-e1"><svg role="img" aria-label="HTTP/1.1: each connection carries one response at a time"></svg></figure><p><strong>HTTP/1.1</strong> · 1997</p><p>HOL blocking in HTTP. Browsers open about six connections per site to get around it.</p></div>
+<div><figure class="f-figure h3-fig" id="h3-e2"><svg role="img" aria-label="HTTP/2: one connection carries interleaved responses in a single ordered line"></svg></figure><p><strong>HTTP/2</strong> · 2015</p><p>Streams fix HOL blocking in HTTP. TCP still delivers one ordered line, so one gap stops them all.</p></div>
+<div><figure class="f-figure h3-fig" id="h3-e3"><svg role="img" aria-label="HTTP/3: one connection carries independent streams side by side"></svg></figure><p><strong>HTTP/3</strong> · 2022, on QUIC from 2021</p><p>Streams move into the transport. A loss delays only its own stream; all streams still share one congestion limit.</p></div>
+</div>
+<p>HTTP/3 fixes it where it happens. QUIC knows about streams and orders bytes within each stream, not
+across the connection. The figure races the two: lose a packet and watch which files have to
+wait.</p>
+<figure class="f-figure h3-fig" id="h3-race">
+<svg role="img" aria-label="Twelve packets from three files cross the network. After a loss, HTTP/2 over TCP holds every later packet. HTTP/3 over QUIC holds only later packets of the same file."></svg>
+<div class="h3-ctl"><div class="f-segmented" role="radiogroup" aria-label="Packet loss"><label><input type="radio" name="h3-loss" value="none">No loss</label><label><input type="radio" name="h3-loss" value="one" checked>Lose packet 4</label><label><input type="radio" name="h3-loss" value="two">Lose 2 and 7</label></div></div>
+<figcaption>Dashed squares have arrived but cannot be used yet. Simplified: each packet carries data for one file, and times are not to scale.</figcaption>
+</figure>
+<h2 id="quic-what-the-transport-does-now"><a class="zola-anchor" href="#quic-what-the-transport-does-now" aria-label="Link to this section">#</a>
+QUIC: what the transport does now</h2>
+<p>TCP is built into operating systems and inspected by network equipment, so changing it takes many
+years. QUIC runs over UDP instead, usually inside the application, and can be updated like one.
+Scrub the figure to see each job change layer: HTTP gives up streams and flow control, and QUIC
+takes them over, along with encryption and reliable delivery.</p>
+<figure class="f-figure h3-fig" id="h3-layers">
+<svg role="img" aria-label="Protocol layers morphing from HTTP/2 over TLS over TCP to HTTP/3 over QUIC over UDP, with each job moving to its new layer"></svg>
+</figure>
+<h3 id="streams-and-flow-control"><a class="zola-anchor" href="#streams-and-flow-control" aria-label="Link to this section">#</a>
+Streams and flow control</h3>
+<p>A QUIC stream ID is a number whose two lowest bits say who opened the stream and whether it is
+bidirectional or unidirectional. Client-opened bidirectional streams are 0, 4, 8 and so on. Flow
+control has two levels, per stream and per connection (<code>MAX_STREAM_DATA</code> and <code>MAX_DATA</code>), and each
+side also limits how many streams the other may open (<code>MAX_STREAMS</code>). In HTTP/2 all of this was
+HTTP's job; in HTTP/3 it is QUIC's.</p>
+<h3 id="loss-recovery-with-fresh-packet-numbers"><a class="zola-anchor" href="#loss-recovery-with-fresh-packet-numbers" aria-label="Link to this section">#</a>
+Loss recovery with fresh packet numbers</h3>
+<p>TCP retransmits lost bytes with the same sequence numbers, so when an acknowledgment arrives, the
+sender cannot tell whether it acknowledges the original or the copy. QUIC never reuses a packet
+number: lost data goes into a new packet with a new number. Round-trip measurements stay accurate,
+and acknowledgments can list many received ranges at once.</p>
+<h3 id="one-handshake-for-transport-and-tls"><a class="zola-anchor" href="#one-handshake-for-transport-and-tls" aria-label="Link to this section">#</a>
+One handshake for transport and TLS</h3>
+<p>TCP and TLS introduce themselves one after the other. QUIC does both at once, because TLS 1.3 is
+part of its handshake. The further away the server is, the more that saves.</p>
+<figure class="f-figure h3-fig" id="h3-shake">
+<svg role="img" aria-label="Handshake timelines. The first request leaves after two round trips with TCP and TLS 1.3, one with QUIC, and none with QUIC 0-RTT."></svg>
+<div class="h3-ctl"><label for="h3-rtt">Round trip: <b id="h3-rttv">80 ms</b></label><input type="range" id="h3-rtt" min="10" max="300" step="10" value="80"></div>
+<figcaption>Thin lines are setup, thick lines are the request and response. The round-trip counts are exact; the rest of the timing is illustrative. TLS 1.2 needs one more round trip than TLS 1.3. TCP can also save time with TCP Fast Open and TLS early data, but neither is widely relied on.</figcaption>
+</figure>
+<p>Encryption is not optional, and it covers more than TLS over TCP does: after the handshake, only a
+few header fields stay readable, and even packet numbers are hidden. The third row, 0-RTT, has its
+own section next.</p>
+<h3 id="0-rtt-why-and-how"><a class="zola-anchor" href="#0-rtt-why-and-how" aria-label="Link to this section">#</a>
+0-RTT: why and how</h3>
+<p><strong>Why.</strong> Even with QUIC, a new connection costs one round trip before the request can leave. For a
+small request over a long or mobile path, that round trip can be most of the wait. A client that
+has talked to the server before already shares a secret with it, so it can encrypt its request
+before the handshake finishes and send it with its first packet.</p>
+<p><strong>How.</strong> It takes two visits:</p>
+<ol>
+<li><strong>The first visit ends with a ticket.</strong> After the handshake, the server sends a TLS 1.3 session
+ticket, which says whether 0-RTT is allowed. The client keeps the ticket, a secret derived from
+the connection, and the server's transport parameters, such as its flow control limits.</li>
+<li><strong>The next visit starts with the request.</strong> The client's first packet carries its TLS hello,
+which presents the ticket. In the same flight, it sends 0-RTT packets with the request, encrypted
+with keys derived from the stored secret. The client stays within the remembered limits.</li>
+<li><strong>The server accepts or rejects it.</strong> If it accepts, it reads the request at once and can send
+the response right behind its handshake reply, one round trip after the client started. If it
+rejects, for example because the ticket expired, it discards the 0-RTT packets. The handshake
+continues, and the client sends the request again. That costs the round trip that 0-RTT tried to
+save, but nothing breaks.</li>
+</ol>
+<figure class="f-figure h3-fig" id="h3-zero">
+<svg role="img" aria-label="Three timelines. On the first visit the server also sends a ticket. On the next visit the request leaves with the hello and the response arrives after one round trip. If the server rejects 0-RTT, it drops the early request and the client sends it again, so the response arrives after two round trips."></svg>
+<figcaption>The dotted green arrow is the ticket. The round-trip counts are exact; the rest of the timing is illustrative.</figcaption>
+</figure>
+<p><strong>What it gives up.</strong> 0-RTT data is encrypted before the server has contributed anything fresh to
+the keys. That causes the first two costs; the third comes from the ticket itself.</p>
+<ul>
+<li><strong>Replay.</strong> An attacker who copies the first flight can send it again, possibly to another
+server that accepts the same ticket. Servers should accept only requests that are safe to repeat,
+such as a <code>GET</code> without side effects. Single-use tickets and replay caches reduce the risk, but
+are hard to run across many servers. A proxy that forwards early data marks it with the
+<code>Early-Data: 1</code> header, and the origin can answer <code>425 Too Early</code> to make the client wait for the
+full handshake (RFC 8470).</li>
+<li><strong>No forward secrecy for the early data.</strong> Its keys come from the ticket, so if the server's
+ticket key leaks later, recorded 0-RTT data can be decrypted. Data after the handshake uses fresh
+keys as usual.</li>
+<li><strong>Linkability.</strong> The ticket tells the server that this is the same client as before, so browsers
+limit how long they keep tickets and where they use them.</li>
+</ul>
+<h3 id="connection-ids-and-migration"><a class="zola-anchor" href="#connection-ids-and-migration" aria-label="Link to this section">#</a>
+Connection IDs and migration</h3>
+<p>TCP identifies a connection by the addresses and ports at both ends. Switch from Wi-Fi to mobile
+data and your address changes, so the connection is dead. QUIC packets carry a connection ID, so
+the server recognizes you at the new address.</p>
+<figure class="f-figure h3-fig" id="h3-walk">
+<svg role="img" aria-label="A phone moves from home Wi-Fi to a mobile network during a download. The HTTP/2 download stalls and reconnects. The HTTP/3 download continues."></svg>
+<figcaption>Before trusting the new address, the server sends a random challenge that the phone must echo. Until then, it limits how much it sends there. The length of the stall is illustrative.</figcaption>
+</figure>
+<p>The challenge and its echo are the <code>PATH_CHALLENGE</code> and <code>PATH_RESPONSE</code> frames. Until an address is
+validated, a server may send it at most three times what it received from it, so it cannot be used
+to flood someone else's address. Each side also hands the other spare connection IDs, and a client
+switches to a new one when it moves, so an observer cannot link the old path to the new one.</p>
+<h2 id="http-3-a-thinner-http-on-top"><a class="zola-anchor" href="#http-3-a-thinner-http-on-top" aria-label="Link to this section">#</a>
+HTTP/3: a thinner HTTP on top</h2>
+<p>With streams, flow control and encryption in QUIC, HTTP/3 keeps HTTP/2's semantics and drops the
+parts that QUIC now does. Two things change in the protocol itself: the frames and the header
+compression.</p>
+<h3 id="frames-and-streams"><a class="zola-anchor" href="#frames-and-streams" aria-label="Link to this section">#</a>
+Frames and streams</h3>
+<p>Each request and its response get their own bidirectional QUIC stream. Unidirectional streams carry
+the housekeeping: a control stream for <code>SETTINGS</code> and <code>GOAWAY</code>, and two QPACK streams. They must
+stay open for as long as the connection does.</p>
+<figure class="f-figure h3-fig" id="h3-tracks">
+<svg role="img" aria-label="Five streams in one HTTP/3 connection: control, QPACK encoder, QPACK decoder and two requests"></svg>
+<figcaption>One direction shown. Each side opens its own control stream, plus QPACK streams if it needs them.</figcaption>
+</figure>
+<p>An HTTP/2 frame must say which stream it belongs to. In HTTP/3, QUIC already knows, so the stream
+ID goes. The flags go too: a request ends when its stream ends. Type and length are variable-length
+integers, so most frame headers are small.</p>
+<p><strong>HTTP/2 frame header, 9 bytes</strong></p>
+<div class="h3-bytes"><span style="grid-column: span 3">Length</span><span>Type</span><span class="gone">Flags</span><span class="gone" style="grid-column: span 4">Stream ID</span></div>
+<p><strong>HTTP/3 frame header, often 2 to 5 bytes</strong></p>
+<div class="h3-bytes"><span>Type</span><span style="grid-column: span 2">Length</span><span class="move" style="grid-column: span 6">Stream and end mark are handled by QUIC</span></div>
+<h3 id="qpack-replaces-hpack"><a class="zola-anchor" href="#qpack-replaces-hpack" aria-label="Link to this section">#</a>
+QPACK replaces HPACK</h3>
+<p>HPACK keeps a table that both sides update with every header block, so blocks must be read in exact
+order: on QUIC, that would bring HOL blocking back. QPACK sends table updates on its own encoder
+stream, and each request says which updates it needs. Common headers still become one byte:</p>
+<div class="h3-hx"><span>:method: GET</span><i style="--w: 5rem"></i><b>D1</b><span>:scheme: https</span><i style="--w: 6rem"></i><b>D7</b><span>:path: /</span><i style="--w: 3.5rem"></i><b>C1</b><span>user-agent: Mozilla/5.0 …</span><i style="--w: 8rem"></i><b>80</b></div>
+<p>The first three come from a built-in table of 99 entries. The last points to an entry added earlier
+in this connection, so a long header is sent in full only once.</p>
+<figure class="f-figure h3-fig" id="h3-qp">
+<svg role="img" aria-label="A lost QPACK table update makes request B wait, while request A, which does not need it, is decoded at once"></svg>
+<figcaption>Request A uses only built-in entries, so it's read at once. Request B needs the lost update and waits. The receiver sets how many streams may wait like this, and zero is allowed.</figcaption>
+</figure>
+<p>So QPACK keeps a little HOL blocking, but the receiver bounds it, and an encoder that only uses
+acknowledged entries avoids it.</p>
+<h2 id="deploying-http-3"><a class="zola-anchor" href="#deploying-http-3" aria-label="Link to this section">#</a>
+Deploying HTTP/3</h2>
+<h3 id="finding-http-3"><a class="zola-anchor" href="#finding-http-3" aria-label="Link to this section">#</a>
+Finding HTTP/3</h3>
+<p>Usually the first visit uses HTTP/2. The server advertises HTTP/3 with an <code>Alt-Svc: h3=":443"</code>
+header, or in a DNS HTTPS record, and the browser switches. If UDP is blocked, it falls back.</p>
+<h3 id="who-implements-it"><a class="zola-anchor" href="#who-implements-it" aria-label="Link to this section">#</a>
+Who implements it</h3>
+<p>QUIC lives in user space, so most large projects ship their own stack instead of waiting for the
+operating system. The main open-source libraries:</p>
+<table><thead><tr><th>Library</th><th>Language</th><th>HTTP/3</th><th>Main users</th></tr></thead><tbody>
+<tr><td><a rel="noopener external" target="_blank" href="https://github.com/google/quiche">QUICHE</a> (Google)</td><td>C++</td><td>Yes</td><td>Chrome, Envoy</td></tr>
+<tr><td><a rel="noopener external" target="_blank" href="https://github.com/cloudflare/quiche">quiche</a> (Cloudflare)</td><td>Rust</td><td>Yes</td><td>Cloudflare's network</td></tr>
+<tr><td><a rel="noopener external" target="_blank" href="https://github.com/microsoft/msquic">MsQuic</a> (Microsoft)</td><td>C</td><td>Separate</td><td>Windows, .NET</td></tr>
+<tr><td><a rel="noopener external" target="_blank" href="https://github.com/mozilla/neqo">Neqo</a> (Mozilla)</td><td>Rust</td><td>Yes</td><td>Firefox</td></tr>
+<tr><td><a rel="noopener external" target="_blank" href="https://github.com/ngtcp2/ngtcp2">ngtcp2</a> and <a rel="noopener external" target="_blank" href="https://github.com/ngtcp2/nghttp3">nghttp3</a></td><td>C</td><td>Yes</td><td>curl</td></tr>
+<tr><td><a rel="noopener external" target="_blank" href="https://github.com/quic-go/quic-go">quic-go</a></td><td>Go</td><td>Yes</td><td>Caddy</td></tr>
+<tr><td><a rel="noopener external" target="_blank" href="https://github.com/quinn-rs/quinn">Quinn</a> and <a rel="noopener external" target="_blank" href="https://github.com/hyperium/h3">h3</a></td><td>Rust</td><td>Yes</td><td>Rust services</td></tr>
+<tr><td><a rel="noopener external" target="_blank" href="https://github.com/litespeedtech/lsquic">LSQUIC</a> (LiteSpeed)</td><td>C</td><td>Yes</td><td>LiteSpeed Web Server</td></tr>
+<tr><td><a rel="noopener external" target="_blank" href="https://github.com/facebook/mvfst">mvfst</a> (Meta)</td><td>C++</td><td>Separate</td><td>Meta's apps and servers</td></tr>
+<tr><td><a rel="noopener external" target="_blank" href="https://github.com/h2o/quicly">quicly</a></td><td>C</td><td>In H2O</td><td>H2O</td></tr>
+<tr><td><a rel="noopener external" target="_blank" href="https://github.com/aws/s2n-quic">s2n-quic</a> (AWS)</td><td>Rust</td><td>No</td><td>AWS services</td></tr>
+<tr><td><a rel="noopener external" target="_blank" href="https://github.com/aiortc/aioquic">aioquic</a></td><td>Python</td><td>Yes</td><td>Tests and tools</td></tr>
+</tbody></table>
+<p>Some projects build their own instead: nginx and HAProxy have built-in QUIC stacks, Safari uses
+Apple's Network framework, and OpenSSL has its own QUIC implementation too. They all test against
+each other in the <a rel="noopener external" target="_blank" href="https://interop.seemann.io/">QUIC Interop Runner</a>.</p>
+<h3 id="costs"><a class="zola-anchor" href="#costs" aria-label="Link to this section">#</a>
+Costs</h3>
+<p>What HTTP/3 costs, and where it doesn't help:</p>
+<ul>
+<li><strong>Clean networks gain less.</strong> With low latency and little loss, HTTP/2 and HTTP/3 feel much the
+same. The gains show on mobile, long-distance and lossy links.</li>
+<li><strong>More processor work.</strong> Operating systems and network cards have had decades of TCP tuning.
+QUIC encrypts each packet separately, and often handles it outside the kernel.</li>
+<li><strong>Two versions to run.</strong> Because some networks block UDP, sites keep HTTP/2 as the fallback.</li>
+<li><strong>Harder to observe.</strong> Encrypted transport details protect users, but network operators see less.
+Debugging relies on logs from the endpoints, such as qlog.</li>
+</ul>
+<h2 id="security"><a class="zola-anchor" href="#security" aria-label="Link to this section">#</a>
+Security</h2>
+<p>TCP's hard parts were settled over decades. HTTP/3 stacks rebuild them in application code, and
+each new concept above brings its own risk. The examples are publicly disclosed and fixed:</p>
+<ul>
+<li><strong>Before the handshake finishes</strong>, servers parse packets from strangers. In 2026 HAProxy fixed a
+<a rel="noopener external" target="_blank" href="https://www.haproxy.com/blog/cves-2026-quic-denial-of-service">token-length underflow</a>
+(CVE-2026-26081) that could crash it.</li>
+<li><strong>Small input, large memory.</strong> One-byte QPACK references can expand into a lot of data, so limits
+must count the expanded size. Cloudflare's quiche fixed
+<a rel="noopener external" target="_blank" href="https://github.com/cloudflare/quiche/security/advisories">CVE-2026-12523</a> in this area.</li>
+<li><strong>Moving between addresses.</strong> Code that trusts a new address too early can be fooled. nginx fixed
+<a rel="noopener external" target="_blank" href="https://nginx.org/en/security_advisories.html">CVE-2026-40460</a>, an address-spoofing bug.</li>
+<li><strong>Translating to HTTP/1.1.</strong> Many proxies speak HTTP/3 to clients and HTTP/1.1 to servers. HTTP/3
+ends a body when the stream ends; HTTP/1.1 needs a length or chunk markers. If the two sides
+disagree on where a body ends, one request can hide inside another.</li>
+</ul>
+<h2 id="what-comes-next"><a class="zola-anchor" href="#what-comes-next" aria-label="Link to this section">#</a>
+What comes next</h2>
+<ul>
+<li><strong>Multipath QUIC</strong> (<a rel="noopener external" target="_blank" href="https://www.rfc-editor.org/info/rfc10069/">RFC 10069</a>, November 2026) lets
+one connection use Wi-Fi and mobile data together, rather than switching.</li>
+<li><strong>QUIC datagrams</strong> (RFC 9221) skip retransmission, which suits live audio, video and games, where
+late data is useless.</li>
+<li><strong>WebTransport</strong> gives web pages streams and datagrams over HTTP/3, where WebSocket offers one
+ordered line. It is
+<a rel="noopener external" target="_blank" href="https://datatracker.ietf.org/doc/draft-ietf-webtrans-http3/">still a draft</a>, in its working
+group's last call as of December 2026.</li>
+<li><strong>MASQUE</strong> carries UDP (RFC 9298) and IP (RFC 9484) traffic inside HTTP/3, for VPNs and privacy
+relays.</li>
+</ul>
+<h2 id="sources"><a class="zola-anchor" href="#sources" aria-label="Link to this section">#</a>
+Sources</h2>
+<p>Protocol facts follow <a rel="noopener external" target="_blank" href="https://www.rfc-editor.org/rfc/rfc9114">RFC 9114</a> (HTTP/3),
+<a rel="noopener external" target="_blank" href="https://www.rfc-editor.org/rfc/rfc9000">RFC 9000</a> (QUIC),
+<a rel="noopener external" target="_blank" href="https://www.rfc-editor.org/rfc/rfc9001">RFC 9001</a> (QUIC and TLS),
+<a rel="noopener external" target="_blank" href="https://www.rfc-editor.org/rfc/rfc9002">RFC 9002</a> (QUIC loss detection),
+<a rel="noopener external" target="_blank" href="https://www.rfc-editor.org/rfc/rfc9204">RFC 9204</a> (QPACK),
+<a rel="noopener external" target="_blank" href="https://www.rfc-editor.org/rfc/rfc8446">RFC 8446</a> (TLS 1.3, including 0-RTT),
+<a rel="noopener external" target="_blank" href="https://www.rfc-editor.org/rfc/rfc8470">RFC 8470</a> (HTTP early data),
+<a rel="noopener external" target="_blank" href="https://www.rfc-editor.org/rfc/rfc9218">RFC 9218</a> (priorities) and
+<a rel="noopener external" target="_blank" href="https://www.rfc-editor.org/rfc/rfc9113">RFC 9113</a> (HTTP/2). The vulnerabilities, RFC 10069 and
+the WebTransport status were checked against their sources on December 24, 2026. Animation
+timings are illustrative, except the round-trip counts in the handshake figure.</p>
+
+    
+<nav class="site-prev-next" aria-label="More posts"><a href="https://shengtuo.me/blog/pwnable-tw/applestore/">← Older: applestore</a>
+</nav>
+
+<section class="site-comments" aria-labelledby="comments-title">
+  <h2 id="comments-title">Comments</h2>
+  <div class="giscus" id="comments"
+    data-repo="h1994st/h1994st.github.io" data-repo-id="MDEwOlJlcG9zaXRvcnk1NDYyMzcwMw=="
+    data-category="Announcements" data-category-id="DIC_kwDOA0F9184DOYmm"
+    data-mapping="specific" data-term="blog/http3-illustrated/" data-strict="1"
+    data-input-position="top" data-lang="en"
+    data-theme-dark="https://shengtuo.me/css/giscus/dark.css"
+    data-theme-light="https://shengtuo.me/css/giscus/light.css">
+    <p>Comments live in <a href="https://github.com/h1994st/h1994st.github.io/discussions">GitHub Discussions</a>.</p>
+  </div>
+</section>
+<script type="module" src="https://shengtuo.me/js/site/comments.js"></script>
+
+
+  </article>
+</main>
+
+  <footer class="f-footer"><div class="f-footer__cats" aria-hidden="true"></div>
+  <ul class="f-social site-footer-social" aria-label="Elsewhere">
+    <li><a class="f-social__link" href="https://github.com/h1994st" rel="me noopener"><span class="f-icon f-icon--github" aria-hidden="true"></span><span class="f-visually-hidden">GitHub</span></a></li>
+    <li><a class="f-social__link" href="https://scholar.google.com/citations?user=VOefXMMAAAAJ" rel="me noopener"><span class="f-icon f-icon--google-scholar" aria-hidden="true"></span><span class="f-visually-hidden">Google Scholar</span></a></li>
+    <li><a class="f-social__link" href="https://www.linkedin.com/in/shengtuo/" rel="me noopener"><span class="f-icon f-icon--linkedin" aria-hidden="true"></span><span class="f-visually-hidden">LinkedIn</span></a></li>
+    <li><a class="f-social__link" href="https://x.com/nu1lptr_ext" rel="me noopener"><span class="f-icon f-icon--x" aria-hidden="true"></span><span class="f-visually-hidden">X</span></a></li>
+    <li><a class="f-social__link" href="https://www.instagram.com/hst_nullderef/" rel="me noopener"><span class="f-icon f-icon--instagram" aria-hidden="true"></span><span class="f-visually-hidden">Instagram</span></a></li>
+  </ul>
+  <p class="site-footer-links"><a href="https://shengtuo.me/blog/">Blog</a> · <a href="https://shengtuo.me/notebook/">Notebook</a> · <a href="https://shengtuo.me/misc/">Misc.</a> · 
+    <a href="https://shengtuo.me/atom.xml">Feed</a>
+  </p>
+  <p>© 2026 Shengtuo Hu</p>
+</footer>
+
+  <dialog class="f-sheet" id="site-search" aria-label="Search" data-index="https://shengtuo.me/search_index.en.json">
+  <div class="f-sheet__panel">
+    <input class="f-input f-search" type="search" placeholder="Search posts and notes" aria-label="Search" autocomplete="off" />
+    <p class="f-meta site-search-status" role="status"></p>
+    <ol class="site-search-results"></ol>
+  </div>
+</dialog>
+<script type="module" src="https://shengtuo.me/js/site/search.js"></script>
+
+  
+  <script type="module" src="https://shengtuo.me/vendor/facet/dist/js/facet.js"></script>
+  <script type="module" src="https://shengtuo.me/js/site/cats.js"></script>
+  <script type="module" src="https://shengtuo.me/js/site/code-copy.js"></script><script type="module" src="https://shengtuo.me/js/site/share.js"></script>
+<script type="module" src="https://shengtuo.me/js/http3.js"></script>
+
+</body>
+</html>

