@@ -53,7 +53,7 @@ def test_comments_load_near_the_end_and_follow_the_theme(site_url, page_factory)
 
 
 def test_only_posts_have_comments(public_dir):
-    assert "site-comments" in (public_dir / "blog/htb/Cap/index.html").read_text()
+    assert "site-comments" in (public_dir / "blog/htb/cap/index.html").read_text()
     for path in ("misc", "blog", "notebook/binary/memory-registers", "resume"):
         assert "site-comments" not in (public_dir / path / "index.html").read_text(), path
 
