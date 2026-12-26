@@ -46,6 +46,21 @@ uv run --with pillow --with fonttools --with brotli --with resvg-py tools/og-car
 uv run --with fonttools --with brotli --with resvg-py --with pillow tools/icon/render.py
 ```
 
+## Comments
+
+Posts take comments through [giscus](https://giscus.app), which keeps them in this repository's GitHub
+Discussions (category "Announcements"), one discussion per post path. The settings are in
+`[extra.comments]` in `config.toml`; `giscus.json` lists the sites that may load the discussions, so
+comments do not load on a local server. To turn comments off for one post, set `comments = false` in
+its `[extra]`; for all posts, in `[extra.features]`.
+
+giscus finds a discussion by the SHA-1 of the post's path. If a path changes, rename its discussion to
+the new path and update the hash in the discussion's body
+(`printf %s 'blog/new-path/' | shasum`), or its comments stay behind.
+
+If the palette changes, copy the new token values into `static/css/giscus/dark.css` and `light.css`; a
+test compares them with facet.
+
 ## Updating facet
 
 Point the submodule at a release tag, or at a commit on facet's `main` to take a fix before it is

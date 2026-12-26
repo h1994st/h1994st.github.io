@@ -106,12 +106,21 @@ reading_time = true
 share = true
 backlinks = true
 footer_cats = true
+comments = true                     # giscus, on posts; a post opts out with [extra] comments = false
 toc = "sidebar"                     # default for posts: "sidebar", "inline" or false
 # Code blocks (facet's data-f-code-*): a page's [extra] overrides these, and a fence's ln=, wrap=
 # or frame= (e.g. ```txt,wrap=false) overrides the page. name=… gives a block a title.
 code_line_numbers = true
 code_wrap = true
 code_frame = false                  # the terminal-style title bar
+
+# giscus (https://giscus.app) keeps each post's comments in a GitHub discussion of this repo, matched
+# by the post's path. giscus.json at the repo root limits which sites may load them.
+[extra.comments]
+repo = "h1994st/h1994st.github.io"
+repo_id = "MDEwOlJlcG9zaXRvcnk1NDYyMzcwMw=="
+category = "Announcements"          # only maintainers and giscus can start discussions here
+category_id = "DIC_kwDOA0F9184DOYmm"
 
 [extra.nav]
 links = [
