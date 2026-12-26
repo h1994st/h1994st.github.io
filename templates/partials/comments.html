@@ -1,0 +1,18 @@
+{#- Comments: giscus, backed by this repo's GitHub Discussions, on dated pages (posts). A post opts
+    out with [extra] comments = false. comments.js passes these data-* attributes to giscus. -#}
+{%- set g = config.extra.comments %}
+<section class="site-comments" aria-labelledby="comments-title">
+  <h2 id="comments-title">Comments</h2>
+  <div class="giscus" id="comments"
+    data-repo="{{ g.repo }}" data-repo-id="{{ g.repo_id }}"
+    data-category="{{ g.category }}" data-category-id="{{ g.category_id }}"
+    data-mapping="specific" data-term="{{ page.path | trim_start(pat='/') }}" data-strict="1"
+    data-input-position="top" data-lang="en"
+    data-theme-dark="{{ get_url(path='css/giscus/dark.css') }}"
+    data-theme-light="{{ get_url(path='css/giscus/light.css') }}">
+    <p>Comments live in <a href="https://github.com/{{ g.repo }}/discussions">GitHub Discussions</a>.</p>
+  </div>
+</section>
+{#- Here, ahead of base.html's facet.js: it cleans giscus's sign-in token out of the URL before
+    facet's analytics report the page. #}
+<script type="module" src="{{ get_url(path='js/site/comments.js') }}"></script>

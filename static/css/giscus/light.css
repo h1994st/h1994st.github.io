@@ -1,0 +1,29 @@
+/* giscus on the light theme: facet's Malachite tokens, copied because giscus's iframe cannot read the
+   page's. test_giscus_themes_copy_facets_tokens fails when they drift. */
+@import url("base.css");
+
+:root {
+  color-scheme: light;
+}
+
+main {
+  --f-accent: oklch(0.498 0.045 165);
+  --f-accent-contrast: oklch(0.966 0.013 82);
+  --f-bg: oklch(0.936 0.02 85);
+  --f-bg-2: oklch(0.916 0.02 85);
+  --f-danger: oklch(0.52 0.135 33);
+  --f-fg: oklch(0.276 0.016 59);
+  --f-fg-2: oklch(0.448 0.024 62);
+  --f-fg-3: oklch(0.498 0.024 62);
+  --f-line: oklch(0.867 0.03 83);
+  --f-line-2: oklch(0.797 0.03 83);
+  --f-success: oklch(0.5 0.046 164);
+  --f-surface: oklch(0.966 0.013 82);
+  --f-syn-function: oklch(0.42 0.07 255);
+  --f-syn-keyword: oklch(0.42 0.07 295);
+  --f-syn-number: oklch(0.42 0.07 55);
+  --f-syn-property: oklch(0.42 0.07 85);
+  --f-syn-string: oklch(0.42 0.07 165);
+  --f-syn-tag: oklch(0.42 0.07 15);
+  --f-warning: oklch(0.52 0.085 80);
+}

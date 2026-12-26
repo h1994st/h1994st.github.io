@@ -106,9 +106,12 @@
 .site-cover-actions .f-btn { padding: 0.75rem 1.4rem; font-size: 1rem; }
 .site-cover-actions .f-btn--primary { box-shadow: 0 0 1.5rem color-mix(in oklch, var(--f-accent) 55%, transparent); }
 .site-toc-sub { padding-left: var(--f-space-4); font-size: var(--f-text-sm); }
-.site-backlinks, .site-prev-next { margin-top: var(--f-space-7); padding-top: var(--f-space-4); border-top: 1px solid var(--f-line-2); }
-.site-backlinks h2 { font-size: var(--f-text-lg); }
+.site-backlinks, .site-prev-next, .site-comments { margin-top: var(--f-space-7); padding-top: var(--f-space-4); border-top: 1px solid var(--f-line-2); }
+.site-backlinks h2, .site-comments h2 { font-size: var(--f-text-lg); }
 .site-prev-next { display: flex; flex-wrap: wrap; justify-content: space-between; gap: var(--f-space-3); }
+/* giscus sets its frame to the system's color scheme; one unlike the site's theme turns it opaque. */
+.site-comments .giscus-frame { color-scheme: inherit; }
+@media print { .site-comments { display: none; } }
 /* Code names in diagram captions read as code, as they did before facet's caption style. */
 :is(.bc-fig, .ffi-fig, .substrate-fig) figcaption b { font: 500 0.95em var(--f-font-mono); }
 /* Heading anchors from insert_anchor_links: quiet until hovered. */

@@ -12,3 +12,6 @@
   {%- if page.lower %}<a href="{{ page.lower.permalink }}">Newer: {{ page.lower.title }} →</a>{% endif %}
 </nav>
 {%- endif %}
+{%- if page.date and page.extra?.comments | default(value=config.extra.features.comments) %}
+{% include "partials/comments.html" %}
+{%- endif %}
