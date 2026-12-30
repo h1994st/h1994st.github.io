@@ -1,6 +1,6 @@
 +++
 title = "Projects"
-description = "Side projects by Shengtuo Hu: rllvm and rules_rllvm for whole-program LLVM bitcode, Grammar-Mutator for AFL++, Chromatron Remake, MacRemote, dotptr, dotfiles, my-resume, cairn and HTB notes."
+description = "Side projects by Shengtuo Hu: rllvm and rules_rllvm for whole-program LLVM bitcode, Grammar-Mutator for AFL++, Chromatron Remake, MacRemote, dotptr, dotfiles, my-resume, cairn, HTB notes and pwnable."
 template = "projects.html"
 
 # Everything below is rendered by templates/projects.html. Cards appear in
@@ -212,4 +212,24 @@ links = [
 [extra.projects.detail]
 kicker = "Writeups · 2025 – now"
 body = "Hack The Box machines I've solved, written up step by step on this blog, with the notebooks and scripts on GitHub."
+
+[[extra.projects]]
+id = "pwnable"
+name = "pwnable"
+years = "2021 – now"
+brand = "#a34a6b"
+tags = ["security"]
+icon = "pwnable.svg"
+summary = "My exploits for the pwnable.kr and pwnable.tw challenges, in Python."
+links = [
+  { label = "Writeups", url = "@/blog/pwnable-tw/_index.md", primary = true },
+  { label = "Code", url = "https://github.com/h1994st/pwnable" },
+]
+[extra.projects.detail]
+kicker = "Python · pwntools · 2021 – now"
+body = "Binary exploitation practice, one script per challenge. It starts with the first buffer overflows on pwnable.kr and goes on to ROP chains and glibc heap attacks on pwnable.tw. Some of the challenges have a writeup on this blog."
+facts = [
+  "The writeups step through memory: watch each write change the heap, the stack or the GOT",
+  "Some challenges are solved more than one way: tcache_tear has four routes to a shell",
+]
 +++
