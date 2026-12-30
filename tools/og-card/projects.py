@@ -71,7 +71,7 @@ def tile(source, bg):
 
 def card():
     im = background(None, gem=False)
-    draw_text(im, f"PROJECTS · {len(ICONS)}", "Projects", INTRO, site="shengtuo.me/projects")
+    draw_text(im, "PROJECTS", "Projects", INTRO, site="shengtuo.me/projects")
     im = im.resize((W, H), Image.Resampling.LANCZOS).convert("RGBA")
     # The grid sits where a post's gem would, vertically centered, each tile on a soft shadow.
     x0 = W - 64 - (TOP * TILE + (TOP - 1) * GAP)

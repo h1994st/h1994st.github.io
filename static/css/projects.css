@@ -672,6 +672,35 @@
 	}
 }
 
+/* pwnable: the overflow fills the stack slot by slot, up to the return address, which then points
+   somewhere else. */
+.site-pj-play .pw-s {
+	animation: site-pj-smash 0.35s var(--f-ease) backwards;
+}
+
+.site-pj-play .pw-s2 {
+	animation-delay: 0.2s;
+}
+
+.site-pj-play .pw-s3 {
+	animation-delay: 0.4s;
+}
+
+.site-pj-play .pw-s4 {
+	animation-delay: 0.6s;
+}
+
+.site-pj-play .pw-ret {
+	animation: site-pj-link 0.4s var(--f-ease-spring) 0.95s backwards;
+}
+
+@keyframes site-pj-smash {
+	from {
+		transform: translateY(12px);
+		opacity: 0;
+	}
+}
+
 /* HTB: the cursor blinks and the flag goes up. */
 .htb-cur {
 	animation: site-pj-blink 1s steps(1) infinite;
@@ -874,7 +903,7 @@
 	}
 
 	.site-pj-play .site-pj-sweep,
-	.site-pj-play :is(.gm-a, .gm-b, .gm-root, .rs-ring, .st, .mrm-mark, .mrm-glow, .dp-p, .df-l),
+	.site-pj-play :is(.gm-a, .gm-b, .gm-root, .rs-ring, .st, .mrm-mark, .mrm-glow, .dp-p, .df-l, .pw-s, .pw-ret),
 	.htb-cur {
 		animation: none;
 	}
