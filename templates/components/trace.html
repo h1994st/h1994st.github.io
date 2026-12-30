@@ -4,10 +4,11 @@
 
     `src` is a JSON file in the post's page bundle. The figure is .f-wide, and only the reading
     layout has a wide column, so the post sets `toc = false` in its [extra] (the inline TOC is sticky
-    and would slide over the figure). -#}
-{% component trace(src, caption="") %}
+    and would slide over the figure). The label and value columns fit 32-bit values; `label` and `value`
+    set other widths, for example value="14.5ch" for 64-bit addresses. -#}
+{% component trace(src, caption="", label="", value="") %}
 <figure class="f-figure f-figure--bare f-wide">
-<div class="f-trace" data-f-trace="{{ src }}"><p>This step-by-step memory trace needs JavaScript.</p></div>
+<div class="f-trace" data-f-trace="{{ src }}"{% if label or value %} style="{% if label %}--f-trace-label: {{ label }};{% endif %}{% if value %}--f-trace-value: {{ value }};{% endif %}"{% endif %}><p>This step-by-step memory trace needs JavaScript.</p></div>
 {%- if caption %}
 <figcaption>{{ caption }}</figcaption>
 {%- endif %}
