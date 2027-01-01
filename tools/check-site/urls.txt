@@ -24,6 +24,7 @@
 /blog/pwnable-tw/applestore/
 /blog/pwnable-tw/page/1/
 /blog/pwnable-tw/re-alloc/
+/blog/pwnable-tw/tcache-tear/
 /blog/shell-upgrade/
 /blog/ssh-x11-forwarding/
 /blog/whole-program-bitcode/
