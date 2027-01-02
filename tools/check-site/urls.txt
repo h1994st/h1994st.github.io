@@ -21,6 +21,7 @@
 /blog/page/2/
 /blog/page/3/
 /blog/pwnable-tw/
+/blog/pwnable-tw/3x17/
 /blog/pwnable-tw/applestore/
 /blog/pwnable-tw/page/1/
 /blog/pwnable-tw/re-alloc/
