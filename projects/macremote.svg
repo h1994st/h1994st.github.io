@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" aria-hidden="true">
+  <defs>
+    <radialGradient id="mrm-glow-fill"><stop offset="0" stop-color="#ff3b3b" stop-opacity=".7"/><stop offset=".45" stop-color="#ff3b3b" stop-opacity=".3"/><stop offset="1" stop-color="#ff3b3b" stop-opacity="0"/></radialGradient>
+    <radialGradient id="mrm-dot-fill"><stop offset="0" stop-color="#ffe3dc"/><stop offset=".7" stop-color="#ff3b3b"/></radialGradient>
+  </defs>
+  <rect width="64" height="64" fill="#e0f3f5"/>
+  <circle class="mrm-glow" cx="32" cy="32" r="14.62" fill="url(#mrm-glow-fill)"/>
+  <g class="mrm-mark">
+    <g fill="none" stroke="#5f979e" stroke-width="1.95"><path d="M49.06 25.79A18.15 18.15 0 1 1 38.21 14.94"/><path d="M54.41 23.84A23.85 23.85 0 1 1 40.16 9.59"/></g>
+    <path d="M42.5 21.5L53 11" stroke="#2f757c" stroke-width="1.95" stroke-linecap="round"/>
+    <circle cx="42.5" cy="21.5" r="3" fill="#2f757c"/><circle cx="53" cy="11" r="3" fill="#2f757c"/>
+  </g>
+  <circle cx="32" cy="32" r="5.62" fill="url(#mrm-dot-fill)"/>
+</svg>
